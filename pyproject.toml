@@ -78,6 +78,9 @@ extend-exclude = ["src/clockodo_mcp/_version.py"]
 minversion = "8.0"
 addopts = "-q"
 testpaths = ["tests"]
+markers = [
+  "blackbox: drives the server over MCP stdio against a fake Clockodo API (see tests/blackbox/README.md)",
+]
 
 [tool.setuptools]
 package-dir = {"" = "src"}

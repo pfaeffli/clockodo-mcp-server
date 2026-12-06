@@ -10,7 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `make live-test`: live end-to-end QA suite (`manual-test/live_test.py`) against a Clockodo trial company, with regression assertions for the 0.8.0 review fixes.
 
+- **Black-box behaviour suite** (`tests/blackbox`, 46 tests, part of `make test`; `make blackbox-test` for only these): drives the server over MCP stdio against a fake Clockodo HTTP API, and can run against a container or another implementation via `BLACKBOX_SERVER_CMD`. CI runs it against the built amd64 image after the smoke test. See `tests/blackbox/README.md`.
+
 ### Changed
+- **Runtime image trimmed to 81 MB** (from 103 MB, one layer instead of six): the final stage is flattened (`FROM scratch`), packages lose their `tests/` and `.pyi` files, unused stdlib modules are removed, and the stdlib ships as precompiled `.pyc` so `tools/list` answers in 1.1 s instead of 2.2 s. Measurements, rejected variants and a Go prototype data point (8.3 MB): `docs/decisions/0001-runtime-image.md`.
 - **Runtime image on `python:3.13-alpine`** (#71–#76): 103 MB instead of 176 MB, 6 layers, 0 known CVEs at any severity (was 1 CRITICAL / 57 HIGH on the published 0.8.0). Binary wheels only, no pip/ensurepip in the final stage, non-root. Entrypoint unchanged. Rationale and numbers: `docs/decisions/0001-runtime-image.md`.
 
 ### Security

@@ -100,6 +100,20 @@ jobs:
         timeout-minutes: 10
         run: python3 scripts/smoke_image.py ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}-amd64
 
+      # Same behaviour tests as `make test` runs against the source tree, but
+      # the server is the built image. --network host lets the container reach
+      # the fake Clockodo API the tests start on 127.0.0.1; {env} expands to
+      # -e CLOCKODO_...=... pairs (tests/blackbox/README.md). The suite is
+      # standard library plus pytest, so a venv on the runner is enough.
+      - name: Black-box behaviour tests against the amd64 image
+        timeout-minutes: 10
+        env:
+          BLACKBOX_SERVER_CMD: docker run --rm -i --network host {env} ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}-amd64
+        run: |
+          python3 -m venv "$RUNNER_TEMP/bb"
+          "$RUNNER_TEMP/bb/bin/pip" install --quiet pytest
+          "$RUNNER_TEMP/bb/bin/pytest" -p no:cacheprovider tests/blackbox
+
       - name: Smoke test arm64 image (QEMU)
         timeout-minutes: 20
         env:
