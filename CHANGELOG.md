@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `make live-test`: live end-to-end QA suite (`manual-test/live_test.py`) against a Clockodo trial company, with regression assertions for the 0.8.0 review fixes.
 
+### Security
+- `certifi>=2026.10.18` (runtime): drops the distrusted emSign roots (CVE-2026-144304, critical).
+- Dev tools: `black` 26.10.1 (CVE-2026-114134), `pylint` 4.0.9 (CVE-2026-114608). `requirements/dev.txt` recompiled on Python 3.13 (was 3.10, which the project never runs on).
+
 ## [0.8.0] - 2026-10-04
 
 ### Breaking
