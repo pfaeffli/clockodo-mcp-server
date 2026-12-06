@@ -66,7 +66,9 @@ jobs:
           severity: 'MEDIUM'
           exit-code: '0'  # Report MEDIUM but don't fail
 
-      # Container Security Best Practices Scan
+      # Container Security Best Practices Scan. DKL-DI-0004 ("apk add without
+      # --no-cache") is raised by a layer of the official python:3.13-alpine
+      # base image, not by our Dockerfile.
       - name: Run Dockle for container best practices
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
@@ -74,6 +76,7 @@ jobs:
             --exit-code 1 --exit-level fatal \
             -af settings.py \
             -i DKL-DI-0005 \
+            -i DKL-DI-0004 \
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
       # Generate SBOM
@@ -90,6 +93,38 @@ jobs:
           name: sbom-scheduled-${{ github.run_number }}
           path: sbom.spdx.json
           retention-days: 90
+
+      # Close the open alert issue once the scan passes again.
+      - name: Close alert issue on success
+        if: success()
+        # A failing API call here must not trigger the failure step below.
+        continue-on-error: true
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'security,automated',
+              per_page: 100,
+            });
+            for (const issue of open) {
+              if (issue.pull_request || !issue.title.startsWith('🔒 Security Scan Failed')) continue;
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: `Scan passed again: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                state: 'closed',
+                state_reason: 'completed',
+              });
+            }
 
       # Create issue if vulnerabilities found
       - name: Create issue on failure
@@ -114,7 +149,28 @@ jobs:
 
             This issue was automatically created by the scheduled security scan workflow.`;
 
-            github.rest.issues.create({
+            // One open alert issue at a time: comment on it instead of
+            // opening a new issue every week (#71-#76).
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'security,automated',
+              per_page: 100,
+            });
+            const existing = open.find(
+              (i) => !i.pull_request && i.title.startsWith('🔒 Security Scan Failed'),
+            );
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body: `Still failing on ${new Date().toISOString().split('T')[0]}: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`,
+              });
+              return;
+            }
+            await github.rest.issues.create({
               owner: context.repo.owner,
               repo: context.repo.repo,
               title: title,

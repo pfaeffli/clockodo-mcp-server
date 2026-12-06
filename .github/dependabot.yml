@@ -1,0 +1,17 @@
+# Dependency updates. The runtime base image is pinned by digest in the
+# Dockerfile, so without the docker entry it would never move.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

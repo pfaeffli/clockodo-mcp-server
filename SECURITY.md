@@ -74,11 +74,7 @@ Run security scans locally:
 make all-scans  # Vulnerability, Docker, license, and SBOM scans
 ```
 
-**Note on Trivy Findings**: GitHub Security tab may show LOW/MEDIUM vulnerabilities in base OS packages (util-linux, sqlite, tar, etc.). These are:
-- From Debian base image, not our Python code
-- Not exploitable in containerized Python applications
-- Filtered via `.trivyignore` for HIGH/CRITICAL focus
-- All Python dependencies are clean (0 vulnerabilities)
+**Note on Trivy Findings**: the runtime image is based on `python:3.13-alpine` and had no known vulnerability at any severity when this was written (2026-12-05). A finding reported later by the weekly scan is fixed by a patch release, which rebuilds on the current base. Accepted findings go into `.trivyignore` with a reason and an expiry date. See `docs/decisions/0001-runtime-image.md`.
 
 ## Known Limitations
 
