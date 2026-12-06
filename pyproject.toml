@@ -34,6 +34,9 @@ dependencies = [
   "idna>=3.15",
   # zoneinfo needs the IANA database; the python base images do not ship it.
   "tzdata>=2024.1",
+  # certifi comes in via httpx. >= 2026.10.18 drops the distrusted emSign
+  # roots (CVE-2026-144304, critical).
+  "certifi>=2026.10.18",
 ]
 
 [project.scripts]
@@ -47,11 +50,13 @@ dev = [
   "respx>=0.21.1",
   # Lint/format/type tooling is pinned exactly, like ruff, so an upstream
   # release cannot change CI results without a deliberate bump here. black
-  # 26.3.1 also clears the arbitrary-file-write advisory in its cache naming.
+  # 26.10.1 clears the arbitrary-file-write advisory in its cache naming and
+  # CVE-2026-114134 (code execution via unvalidated version specifier).
   "ruff==0.14.10",
-  "black==26.3.1",
+  "black==26.10.1",
   "mypy==1.19.1",
-  "pylint==4.0.4",
+  # pylint 4.0.9 clears CVE-2026-114608 (untrusted cache deserialisation).
+  "pylint==4.0.9",
   "pip-tools>=7.4.0",
   # python-dotenv >= 1.2.2 clears symlink following in set_key.
   "python-dotenv>=1.2.2",

@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `CLOCKODO_API_USER` / `CLOCKODO_API_KEY` are stripped of surrounding whitespace, so a trailing newline from a CRLF `.env` no longer breaks every request.
 - The retry warning logs only the exception type, not its text (could quote a header value).
 - "Could not find user" no longer quotes the API user's e-mail.
+- `certifi>=2026.10.18` (runtime): drops the distrusted emSign roots (CVE-2026-144304, critical).
+- Dev tools: `black` 26.10.1 (CVE-2026-114134), `pylint` 4.0.9 (CVE-2026-114608). `requirements/dev.txt` recompiled on Python 3.13 (was 3.10, which the project never runs on).
 
 ## [0.8.0] - 2026-10-04
 
