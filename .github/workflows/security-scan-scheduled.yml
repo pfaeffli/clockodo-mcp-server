@@ -57,7 +57,6 @@ jobs:
           format: 'table'
           severity: 'CRITICAL,HIGH'
           exit-code: '1'  # Fail only on CRITICAL/HIGH vulnerabilities
-          trivyignores: '.trivyignore'
 
       - name: Run Trivy vulnerability scanner (informational - including MEDIUM)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -67,7 +66,9 @@ jobs:
           severity: 'MEDIUM'
           exit-code: '0'  # Report MEDIUM but don't fail
 
-      # Container Security Best Practices Scan
+      # Container Security Best Practices Scan. DKL-DI-0004 ("apk add without
+      # --no-cache") is raised by a layer of the official python:3.13-alpine
+      # base image, not by our Dockerfile.
       - name: Run Dockle for container best practices
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
@@ -75,6 +76,7 @@ jobs:
             --exit-code 1 --exit-level fatal \
             -af settings.py \
             -i DKL-DI-0005 \
+            -i DKL-DI-0004 \
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
       # Generate SBOM
@@ -91,6 +93,35 @@ jobs:
           name: sbom-scheduled-${{ github.run_number }}
           path: sbom.spdx.json
           retention-days: 90
+
+      # Close the open alert issue once the scan passes again.
+      - name: Close alert issue on success
+        if: success()
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const open = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'security,automated',
+            });
+            for (const issue of open.data) {
+              if (issue.pull_request || !issue.title.startsWith('🔒 Security Scan Failed')) continue;
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: `Scan passed again: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                state: 'closed',
+                state_reason: 'completed',
+              });
+            }
 
       # Create issue if vulnerabilities found
       - name: Create issue on failure

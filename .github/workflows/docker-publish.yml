@@ -94,6 +94,11 @@ jobs:
           cache-from: type=gha,scope=arm64
           cache-to: type=gha,mode=max,scope=arm64
 
+      # The tests run on glibc (Dockerfile.dev); the runtime image is musl.
+      # Prove the built image starts and exposes the right tools per role.
+      - name: Smoke test amd64 image (MCP stdio tools/list per role)
+        run: python3 scripts/smoke_image.py ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}-amd64
+
       # Vulnerability Scanning with Trivy — both architectures.
       - name: Run Trivy vulnerability scanner (amd64, sarif)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -180,6 +185,8 @@ jobs:
 
       # Container Security Best Practices Scan — runs against amd64 (Dockle
       # checks Dockerfile-level practices that don't vary by arch).
+      # DKL-DI-0004 ("apk add without --no-cache") is raised by a layer of the
+      # official python:3.13-alpine base image, not by our Dockerfile.
       - name: Run Dockle for container best practices
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
@@ -187,6 +194,7 @@ jobs:
             --exit-code 1 --exit-level fatal \
             -af settings.py \
             -i DKL-DI-0005 \
+            -i DKL-DI-0004 \
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}-amd64
 
       # Push Docker image (only on version tags) — multi-arch for amd64 + arm64 (macOS Apple Silicon).

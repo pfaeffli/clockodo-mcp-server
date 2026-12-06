@@ -39,18 +39,29 @@ for default / employee / team_leader / hr_analytics / admin).
    - Chainguard was also clean but its free tier only offers a floating
      `latest` tag (no version pinning short of digests, Python minor floats).
    - Distroless-debian13 still carries Debian's system Python and libraries.
+   The base is pinned by its multi-arch index digest in both stages;
+   Dependabot (`docker` ecosystem) proposes digest bumps.
+   What still ships, because the base image has it: busybox (`sh`, `wget`)
+   and `apk`. Removing them would mean a distroless/static base (see above).
 2. **`.trivyignore` emptied**: all Debian waivers are obsolete.
-3. **Scheduled scan** honours `.trivyignore` explicitly and comments on the
-   open alert issue instead of opening a new one each week.
-4. **Drift remains possible** (a new Alpine CVE after a release). The answer is
+3. **Scheduled scan** comments on the open alert issue instead of opening a
+   new one each week, and closes it once a scan passes.
+4. **Dockle `DKL-DI-0004`** ("use apk add with --no-cache") is ignored in CI
+   and `make docker-scan`: it is raised by a layer of the official
+   `python:3.13-alpine` image itself, not by our Dockerfile.
+5. **Smoke test in CI**: tests run on glibc (`Dockerfile.dev`), production on
+   musl, so `docker-publish.yml` runs `scripts/smoke_image.py` against the
+   built image (MCP stdio `initialize` + `tools/list` for every role).
+6. **Drift remains possible** (a new Alpine CVE after a release), and merging
+   this change fixes nothing until a release rebuilds `:latest`. The answer is
    a patch release, which rebuilds on the current base; the weekly scan is the
    trigger for it.
 
 ## Go rewrite: evaluated, not done
 
-Rule from the program brief: rewrite only if it shrinks the *optimised* image by
-more than 50 % **and** full feature parity is proven by the same behaviour tests
-and the live suite.
+Rule adopted for this project: rewrite only if it shrinks the *optimised* image
+by more than 50 % **and** full feature parity is proven by the same behaviour
+tests and the live suite (`manual-test/live_test.py`).
 
 - Size: a static Go binary (official `modelcontextprotocol/go-sdk`, net/http)
   on `scratch`/`distroless/static` would be roughly 10–20 MB, i.e. more than 50 %
@@ -58,8 +69,8 @@ and the live suite.
 - Parity: the 300+ behaviour tests are Python unit tests against Python
   internals (respx-mocked `ClockodoClient`, services, `build_server`). They
   cannot run against a Go binary without first being rewritten as black-box
-  MCP-protocol tests, and the live suite cannot run yet (no trial company and
-  no CI secrets in this session; see the program outcome log). Parity can
+  MCP-protocol tests, and the live suite does not run in CI yet (it needs a
+  Clockodo trial company and its credentials as secrets). Parity can
   therefore not be *proven*, so the second condition fails.
 - Benefit: the Python image is already zero-CVE; 103 MB is pulled once per
   host for a stdio server. A rewrite would double maintenance for a gain that
