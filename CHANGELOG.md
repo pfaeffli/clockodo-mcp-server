@@ -7,14 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-06
+
 ### Added
 - `make live-test`: live end-to-end QA suite (`manual-test/live_test.py`) against a Clockodo trial company, with regression assertions for the 0.8.0 review fixes.
 
 ### Changed
 - **Runtime image on `python:3.13-alpine`** (#71–#76): 103 MB instead of 176 MB, 6 layers, 0 known CVEs at any severity (was 1 CRITICAL / 57 HIGH on the published 0.8.0). Binary wheels only, no pip/ensurepip in the final stage, non-root. Entrypoint unchanged. Rationale and numbers: `docs/decisions/0001-runtime-image.md`.
 - **Dev toolchain** updated: ruff 0.17.6, black 26.12.0, mypy 2.4.1, pylint 4.1.5, pytest 9.2.0, isort 9.0.2; `requirements/dev.txt` recompiled. New lint findings fixed in code (e.g. `__version__` fallback now catches only `PackageNotFoundError`).
-
-- **CI actions** bumped within their major versions, still pinned by commit SHA: `anchore/sbom-action` v0.24.4, `anthropics/claude-code-action` v1.0.296, `github/codeql-action/upload-sarif` v4.39.5.
+- **CI actions** bumped within their major versions, still pinned by commit SHA: `anchore/sbom-action` v0.24.4, `anthropics/claude-code-action` v1.0.296, `github/codeql-action/upload-sarif` v4.39.5 (#92). Major bumps via Dependabot: `actions/checkout` v7.0.1 (#84), `docker/build-push-action` v7.4.0 (#83), `actions/github-script` v9.0.0 (#80).
+- **Dependabot** configured for the Docker base image, GitHub Actions and pip (#79).
 
 ### Fixed
 - **Tool errors name their cause** (#70): network failures (`Clockodo API unreachable: Temporary failure in name resolution (my.clockodo.com)`), timeouts, HTTP errors (status, method, path and Clockodo's message) and argument/permission checks now reach the MCP client instead of the bare `Error executing tool <name>`. Only this package's own argument/permission errors and Clockodo HTTP errors are reported; anything else (e.g. a non-JSON body from a proxy) stays generic. HTTP errors carry Clockodo's `error.message`, not the whole body.
