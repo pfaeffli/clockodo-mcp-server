@@ -102,6 +102,8 @@ jobs:
 
       - name: Smoke test arm64 image (QEMU)
         timeout-minutes: 20
+        env:
+          SMOKE_TIMEOUT: "180"
         run: python3 scripts/smoke_image.py ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}-arm64
 
       # Vulnerability Scanning with Trivy — both architectures.

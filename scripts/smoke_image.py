@@ -13,6 +13,7 @@ fails CI before it is pushed. Standard library only.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -22,7 +23,8 @@ import uuid
 # Tool count per CLOCKODO_MCP_ROLE ("" = no role: built-in default).
 EXPECTED = {"": 16, "employee": 16, "team_leader": 24, "hr_analytics": 5, "admin": 28}
 
-TIMEOUT = 60  # seconds per role
+# Seconds per role; raise it for emulated architectures (QEMU).
+TIMEOUT = float(os.environ.get("SMOKE_TIMEOUT", "60"))
 
 MESSAGES = [
     {
