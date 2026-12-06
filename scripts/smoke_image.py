@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import uuid
 
 # Tool count per CLOCKODO_MCP_ROLE ("" = no role: built-in default).
 EXPECTED = {"": 16, "employee": 16, "team_leader": 24, "hr_analytics": 5, "admin": 28}
@@ -41,7 +42,8 @@ MESSAGES = [
 
 def tool_names(image: str, role: str) -> list[str]:
     """Names from tools/list of IMAGE started with CLOCKODO_MCP_ROLE=role."""
-    cmd = ["docker", "run", "--rm", "-i", "--network", "none"]
+    name = f"clockodo-smoke-{uuid.uuid4().hex[:12]}"
+    cmd = ["docker", "run", "--rm", "-i", "--network", "none", "--name", name]
     cmd += ["-e", "CLOCKODO_API_USER=smoke@example.com", "-e", "CLOCKODO_API_KEY=x"]
     if role:
         cmd += ["-e", f"CLOCKODO_MCP_ROLE={role}"]
@@ -68,12 +70,18 @@ def tool_names(image: str, role: str) -> list[str]:
                 except ValueError:
                     continue
                 if msg.get("id") == 2:
+                    if "result" not in msg:
+                        raise RuntimeError(f"tools/list failed: {msg.get('error')}")
                     return [t["name"] for t in msg["result"]["tools"]]
         finally:
             watchdog.cancel()
             if not proc.stdin.closed:
                 proc.stdin.close()
             proc.wait(timeout=60)
+            # Killing the client does not stop the container; remove it.
+            subprocess.run(
+                ["docker", "rm", "-f", name], capture_output=True, check=False
+            )
     errors.seek(0)
     stderr = errors.read()
     raise RuntimeError(
