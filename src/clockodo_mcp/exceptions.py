@@ -15,3 +15,7 @@ class UserInputError(ValueError):
 
 class AccessDeniedError(PermissionError):
     """The caller may not act on this object (not their entry, own absence...)."""
+
+
+class ConfigError(ValueError):
+    """A setting read at call time is invalid (e.g. CLOCKODO_TIMEZONE)."""

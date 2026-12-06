@@ -227,3 +227,23 @@ class _FakeClient:
 
     def list_users(self):
         return {"users": []}
+
+
+def test_remote_disconnect_is_reported_as_unreachable():
+    text = describe_error(httpx.RemoteProtocolError("Server disconnected"))
+
+    assert text.startswith("Clockodo API unreachable")
+    assert "CLOCKODO_API_KEY" not in text
+
+
+def test_bad_timezone_setting_reaches_caller(monkeypatch):
+    monkeypatch.setenv("CLOCKODO_TIMEZONE", "Mars/Base")
+
+    text = str(
+        _tool_error(
+            "get_my_time_entries",
+            {"time_since": "2026-01-01T09:00:00", "time_until": "2026-01-01T10:00:00"},
+        )
+    )
+
+    assert "CLOCKODO_TIMEZONE" in text

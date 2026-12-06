@@ -5,7 +5,7 @@ The MCP SDK reports any exception other than ToolError as the bare text
 "Error executing tool <name>", which hides whether the network is down, the
 credentials are wrong or the arguments were bad. Tools registered through
 ClockodoMCPServer translate the anticipated failures (Clockodo HTTP errors and
-this package's own UserInputError / AccessDeniedError) into a ToolError with a
+this package's own UserInputError / AccessDeniedError / ConfigError) into a ToolError with a
 short message. Anything else stays a generic crash.
 
 Credentials are kept out of the message: only the method, host and path of a
@@ -26,9 +26,9 @@ import httpx
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from .exceptions import AccessDeniedError, UserInputError
+from .exceptions import AccessDeniedError, ConfigError, UserInputError
 
-ANTICIPATED = (httpx.HTTPError, UserInputError, AccessDeniedError)
+ANTICIPATED = (httpx.HTTPError, UserInputError, AccessDeniedError, ConfigError)
 MAX_MESSAGE = 300
 REDACTED = "[redacted]"
 _DETAILS_MARKER = " - Details: "
@@ -72,7 +72,7 @@ def _describe_http(exc: httpx.HTTPError) -> str:
         text = f"Clockodo API returned HTTP {exc.response.status_code}{where}"
         message = _clockodo_message(exc)
         return f"{text}: {message}" if message else text
-    if isinstance(exc, httpx.ProtocolError):
+    if isinstance(exc, httpx.LocalProtocolError):
         # h11 quotes the offending header value, which may be the API key.
         return (
             "Clockodo API request could not be sent (protocol error); check "

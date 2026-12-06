@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from typing import overload
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .exceptions import UserInputError
+from .exceptions import ConfigError, UserInputError
 
 DEFAULT_TIMEZONE = "Europe/Zurich"
 MAX_RANGE_DAYS = 366
@@ -91,4 +91,4 @@ def get_local_timezone() -> ZoneInfo:
     try:
         return ZoneInfo(name)
     except (ZoneInfoNotFoundError, ValueError) as exc:
-        raise ValueError(f"Unknown timezone in CLOCKODO_TIMEZONE: {name!r}") from exc
+        raise ConfigError(f"Unknown timezone in CLOCKODO_TIMEZONE: {name!r}") from exc
