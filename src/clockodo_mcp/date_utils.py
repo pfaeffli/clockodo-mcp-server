@@ -8,6 +8,8 @@ from datetime import datetime, timedelta, timezone
 from typing import overload
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from .exceptions import UserInputError
+
 DEFAULT_TIMEZONE = "Europe/Zurich"
 MAX_RANGE_DAYS = 366
 _DATE_ONLY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -47,10 +49,10 @@ def normalize_datetime(value: str | None) -> str | None:
     try:
         parsed = datetime.fromisoformat(text)
     except (ValueError, TypeError) as exc:
-        raise ValueError(f"Invalid datetime format: {value!r}") from exc
+        raise UserInputError(f"Invalid datetime format: {value!r}") from exc
 
     if _DATE_ONLY.match(text):
-        raise ValueError(
+        raise UserInputError(
             f"A time is required, got date only: {value!r} "
             "(use e.g. 2025-01-01T09:00:00)"
         )
@@ -74,9 +76,9 @@ def normalize_range(time_since: str, time_until: str) -> tuple[str, str]:
     start = datetime.strptime(since, "%Y-%m-%dT%H:%M:%SZ")
     end = datetime.strptime(until, "%Y-%m-%dT%H:%M:%SZ")
     if end <= start:
-        raise ValueError(f"time_until ({until}) must be after time_since ({since})")
+        raise UserInputError(f"time_until ({until}) must be after time_since ({since})")
     if end - start > timedelta(days=MAX_RANGE_DAYS):
-        raise ValueError(
+        raise UserInputError(
             f"Time range too long: {since} to {until} "
             f"(maximum is {MAX_RANGE_DAYS} days)"
         )

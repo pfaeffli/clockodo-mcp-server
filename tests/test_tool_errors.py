@@ -10,8 +10,10 @@ from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 from clockodo_mcp import client as client_module
 from clockodo_mcp.client import DEFAULT_BASE_URL
 from clockodo_mcp.config import ServerConfig
-from clockodo_mcp.errors import describe_error
+from clockodo_mcp.errors import ClockodoMCPServer, describe_error
+from clockodo_mcp.exceptions import UserInputError
 from clockodo_mcp.server import build_server
+from clockodo_mcp.services.user_service import UserService
 
 EMPLOYEE = {"user_read": True, "user_edit": True}
 
@@ -121,3 +123,107 @@ def test_tool_schema_unchanged_by_wrapping():
     schema = tools["get_my_time_entries"].input_schema
     assert set(schema["properties"]) == {"time_since", "time_until"}
     assert "Get time entries" in tools["get_my_time_entries"].description
+
+
+@respx.mock
+def test_status_error_returns_clockodo_message_only():
+    respx.route(url__startswith=DEFAULT_BASE_URL).respond(
+        401, json={"error": {"message": "bad\ncredentials", "code": 7}}
+    )
+
+    text = str(_tool_error("get_my_clock", {}))
+
+    assert text.endswith(": bad credentials")
+
+
+@respx.mock
+def test_credentials_echoed_by_server_are_redacted(monkeypatch):
+    monkeypatch.setenv("CLOCKODO_API_KEY", "super-secret-key")
+    monkeypatch.setenv("CLOCKODO_API_USER", "someone@example.com")
+
+    def echo(request):
+        return httpx.Response(
+            403,
+            json={
+                "error": {
+                    "message": f"denied {request.headers['X-ClockodoApiKey']}"
+                    f" for {request.headers['X-ClockodoApiUser']}"
+                }
+            },
+        )
+
+    respx.route(url__startswith=DEFAULT_BASE_URL).mock(side_effect=echo)
+
+    text = str(_tool_error("get_my_clock", {}))
+    assert "super-secret-key" not in text
+    assert "someone@example.com" not in text
+    assert "[redacted]" in text
+
+
+def test_protocol_error_never_quotes_header_value():
+    err = httpx.LocalProtocolError("Illegal header value b'topsecret\\n'")
+
+    text = describe_error(err)
+
+    assert "topsecret" not in text
+    assert "CLOCKODO_API_USER" in text
+
+
+def test_env_credentials_are_stripped(monkeypatch):
+    monkeypatch.setenv("CLOCKODO_API_KEY", "topsecret\r\n")
+    monkeypatch.setenv("CLOCKODO_API_USER", " someone@example.com\n")
+
+    api = client_module.ClockodoClient.from_env()
+
+    assert api.api_key == "topsecret"
+    assert api.api_user == "someone@example.com"
+
+
+@respx.mock
+def test_non_json_success_body_stays_generic():
+    respx.route(url__startswith=DEFAULT_BASE_URL).respond(200, text="<html>portal")
+
+    with pytest.raises(UnexpectedToolError):
+        _call("get_my_clock", {})
+
+
+def test_os_permission_error_stays_generic(monkeypatch):
+    def boom():
+        raise PermissionError("/etc/shadow")
+
+    monkeypatch.setattr("clockodo_mcp.tools.user_tools.get_my_clock", boom)
+
+    with pytest.raises(UnexpectedToolError) as exc:
+        _call("get_my_clock", {})
+    assert "/etc/shadow" not in str(exc.value)
+
+
+def test_async_tools_are_refused_at_registration():
+    srv = ClockodoMCPServer("t")
+
+    async def tool() -> dict:
+        return {}
+
+    with pytest.raises(TypeError):
+        srv.tool()(tool)
+
+
+def test_unknown_user_error_does_not_quote_email():
+    service = UserService(_FakeClient())
+
+    with pytest.raises(UserInputError) as exc:
+        service.get_current_user_id()
+    assert "someone@example.com" not in str(exc.value)
+
+
+class _FakeClient:
+    api_user = "someone@example.com"
+
+    def get_me(self):
+        request = httpx.Request("GET", "https://x/api/v4/users/me")
+        raise httpx.HTTPStatusError(
+            "404", request=request, response=httpx.Response(404, request=request)
+        )
+
+    def list_users(self):
+        return {"users": []}

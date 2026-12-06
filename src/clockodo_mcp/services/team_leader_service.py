@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Callable
 
+from ..exceptions import AccessDeniedError
 from .entry_changes import build_entry_changes
 
 if TYPE_CHECKING:
@@ -58,7 +59,7 @@ class TeamLeaderService:
         """Raise PermissionError if the absence belongs to the current user."""
         absence = self.client.get_absence(absence_id).get("data") or {}
         if absence.get("users_id") == self._current_user_id():
-            raise PermissionError(
+            raise AccessDeniedError(
                 f"You can't {action} your own absence {absence_id}{hint}"
             )
 
@@ -206,7 +207,7 @@ class TeamLeaderService:
             Created absence data from API
         """
         if auto_approve and user_id == self._current_user_id():
-            raise PermissionError("You can't auto-approve your own absence")
+            raise AccessDeniedError("You can't auto-approve your own absence")
         if sick_note is None and absence_type in (4, 5):
             sick_note = False
         status = 1 if auto_approve else 0  # 0=enquired, 1=approved
