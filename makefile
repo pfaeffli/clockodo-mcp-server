@@ -97,7 +97,6 @@ docker-scan:	##@Security Run Dockle security best practices scanner
 		goodwithtech/dockle:latest --exit-code 1 --exit-level fatal \
 		-af settings.py \
 		-i DKL-DI-0005 \
-		-i DKL-DI-0004 \
 		clockodo-mcp:latest
 
 license-check:	##@Security Check Python dependencies licenses

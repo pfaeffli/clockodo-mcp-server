@@ -9,7 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `make live-test`: live end-to-end QA suite (`manual-test/live_test.py`) against a Clockodo trial company, with regression assertions for the 0.8.0 review fixes.
-
 - **Black-box behaviour suite** (`tests/blackbox`, 46 tests, part of `make test`; `make blackbox-test` for only these): drives the server over MCP stdio against a fake Clockodo HTTP API, and can run against a container or another implementation via `BLACKBOX_SERVER_CMD`. CI runs it against the built amd64 image after the smoke test. See `tests/blackbox/README.md`.
 
 ### Changed

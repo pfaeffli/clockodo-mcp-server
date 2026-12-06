@@ -64,12 +64,12 @@ RUN set -eu; \
     find "$sp" -name '*.pyi' -delete; \
     cd "$py"; \
     rm -rf unittest doctest.py turtle.py sqlite3 dbm curses _pyrepl \
-        config-3.13-x86_64-linux-musl __hello__.py __phello__ antigravity.py; \
+        config-3.13-* __hello__.py __phello__ antigravity.py; \
     rm -f lib-dynload/_test*.so lib-dynload/_xx*.so lib-dynload/xx*.so \
         lib-dynload/_ctypes_test*.so lib-dynload/_tkinter*.so \
         lib-dynload/_curses*.so lib-dynload/_gdbm*.so lib-dynload/_dbm*.so \
         lib-dynload/_sqlite3*.so; \
-    python -m compileall -b -q -j0 -x site-packages . >/dev/null; \
+    python -m compileall -b -q -j0 -x site-packages "$py" >/dev/null; \
     find . -path ./site-packages -prune -o -name '*.py' -type f -print | xargs rm -f; \
     find . -path ./site-packages -prune -o -name __pycache__ -type d -print | xargs rm -rf
 
