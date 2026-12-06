@@ -64,7 +64,9 @@ def test_get_current_user_id_raises_when_not_found():
 
     service = UserService(client)
 
-    with pytest.raises(ValueError, match="Could not find user with email"):
+    with pytest.raises(
+        ValueError, match="Could not find the user for CLOCKODO_API_USER"
+    ):
         service.get_current_user_id()
 
 

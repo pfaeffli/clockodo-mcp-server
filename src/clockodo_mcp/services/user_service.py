@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 import httpx
 
 from ..date_utils import normalize_datetime, normalize_range
+from ..exceptions import AccessDeniedError, UserInputError
 from .entry_changes import build_entry_changes
 
 if TYPE_CHECKING:
@@ -27,7 +28,7 @@ def _check_half_day(
 ) -> None:
     """Clockodo only allows half-day absences on a single day."""
     if half_day and date_since != date_until:
-        raise ValueError("A half-day vacation must be a single day")
+        raise UserInputError("A half-day vacation must be a single day")
 
 
 class UserService:
@@ -60,7 +61,7 @@ class UserService:
                 self._current_user_id = user["id"]
                 return self._current_user_id
 
-        raise ValueError(f"Could not find user with email {self.client.api_user}")
+        raise UserInputError("Could not find the user for CLOCKODO_API_USER")
 
     def get_my_clock(self) -> dict:
         """Get the currently running clock for the user."""
@@ -93,7 +94,7 @@ class UserService:
         if clock_status.get("running") and clock_status["running"].get("id"):
             entry_id = clock_status["running"]["id"]
             return self.client.clock_stop(entry_id)
-        raise ValueError("No clock is currently running")
+        raise UserInputError("No clock is currently running")
 
     def add_my_vacation(
         self,
@@ -159,7 +160,7 @@ class UserService:
         }
         changes = {k: v for k, v in fields.items() if v is not None}
         if not changes:
-            raise ValueError("Nothing to change: pass dates or half_day")
+            raise UserInputError("Nothing to change: pass dates or half_day")
 
         absence = self._get_own_absence(absence_id)
         # Clockodo's spec doesn't list half_day on absences; use it if returned
@@ -175,14 +176,14 @@ class UserService:
         """Fetch an absence and ensure it belongs to the current user."""
         absence = self.client.get_absence(absence_id).get("data") or {}
         if absence.get("users_id") != self.get_current_user_id():
-            raise PermissionError(f"Absence {absence_id} is not your absence")
+            raise AccessDeniedError(f"Absence {absence_id} is not your absence")
         return absence
 
     def _get_own_entry(self, entry_id: int) -> dict:
         """Fetch a time entry and ensure it belongs to the current user."""
         entry = self.client.get_entry(entry_id).get("entry") or {}
         if entry.get("users_id") != self.get_current_user_id():
-            raise PermissionError(f"Entry {entry_id} is not your entry")
+            raise AccessDeniedError(f"Entry {entry_id} is not your entry")
         return entry
 
     def get_my_absences(self, year: int, absence_type: int | None = None) -> dict:

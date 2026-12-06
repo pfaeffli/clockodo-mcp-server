@@ -79,8 +79,8 @@ class ClockodoClient:  # pylint: disable=too-many-public-methods
         - All config from environment
         - Safe defaults
         """
-        api_user = os.getenv("CLOCKODO_API_USER", "")
-        api_key = os.getenv("CLOCKODO_API_KEY", "")
+        api_user = os.getenv("CLOCKODO_API_USER", "").strip()
+        api_key = os.getenv("CLOCKODO_API_KEY", "").strip()
         user_agent = os.getenv("CLOCKODO_USER_AGENT")
         base_url = os.getenv("CLOCKODO_BASE_URL", DEFAULT_BASE_URL)
         external_app_contact = os.getenv("CLOCKODO_EXTERNAL_APP_CONTACT")
@@ -175,7 +175,10 @@ class ClockodoClient:  # pylint: disable=too-many-public-methods
             except httpx.TransportError as e:
                 if attempt >= retries:
                     raise
-                logger.warning("%s %s failed (%s), retrying", method, url, e)
+                # Only the type: a protocol error's text can quote header values.
+                logger.warning(
+                    "%s %s failed (%s), retrying", method, url, type(e).__name__
+                )
                 self._sleep(self._retry_delay(attempt, None))
             else:
                 if resp.status_code not in RETRY_STATUSES or attempt >= retries:

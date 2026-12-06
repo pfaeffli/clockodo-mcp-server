@@ -8,6 +8,7 @@ a parameter, so an edit can never move an entry to another user.
 from __future__ import annotations
 
 from ..date_utils import normalize_datetime
+from ..exceptions import UserInputError
 
 _BILLABLE_VALUES = (0, 1, 2)
 
@@ -24,7 +25,7 @@ def build_entry_changes(  # pylint: disable=too-many-arguments
 ) -> dict:
     """Return the payload for the params that were passed (not None)."""
     if billable is not None and billable not in _BILLABLE_VALUES:
-        raise ValueError("billable must be 0, 1 or 2")
+        raise UserInputError("billable must be 0, 1 or 2")
     candidates: dict = {
         "time_since": normalize_datetime(time_since),
         "time_until": normalize_datetime(time_until),
@@ -36,5 +37,5 @@ def build_entry_changes(  # pylint: disable=too-many-arguments
     }
     changes = {key: value for key, value in candidates.items() if value is not None}
     if not changes:
-        raise ValueError("Pass at least one field to change")
+        raise UserInputError("Pass at least one field to change")
     return changes
