@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Runtime image on `python:3.13-alpine`** (#71–#76): 103 MB instead of 176 MB, 6 layers, 0 known CVEs at any severity (was 1 CRITICAL / 57 HIGH on the published 0.8.0). Binary wheels only, no pip/ensurepip in the final stage, non-root. Entrypoint unchanged. Rationale and numbers: `docs/decisions/0001-runtime-image.md`.
 
+- **CI actions** bumped within their major versions, still pinned by commit SHA: `anchore/sbom-action` v0.24.4, `anthropics/claude-code-action` v1.0.296, `github/codeql-action/upload-sarif` v4.39.5.
+
 ### Fixed
 - **Tool errors name their cause** (#70): network failures (`Clockodo API unreachable: Temporary failure in name resolution (my.clockodo.com)`), timeouts, HTTP errors (status, method, path and Clockodo's message) and argument/permission checks now reach the MCP client instead of the bare `Error executing tool <name>`. Only this package's own argument/permission errors and Clockodo HTTP errors are reported; anything else (e.g. a non-JSON body from a proxy) stays generic. HTTP errors carry Clockodo's `error.message`, not the whole body.
 

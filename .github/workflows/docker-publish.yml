@@ -132,13 +132,13 @@ jobs:
       # adding a category here would orphan the prior configuration and
       # surface "1 configuration not found" on every future PR.
       - name: Upload Trivy results (amd64) to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: always()
         with:
           sarif_file: 'trivy-results-amd64.sarif'
 
       - name: Upload Trivy results (arm64) to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: always()
         with:
           sarif_file: 'trivy-results-arm64.sarif'
@@ -224,7 +224,7 @@ jobs:
       # resolve to one platform's SBOM only.
       - name: Generate SBOM (amd64)
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}-amd64
           format: 'spdx-json'
@@ -235,7 +235,7 @@ jobs:
 
       - name: Generate SBOM (arm64)
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}-arm64
           format: 'spdx-json'
