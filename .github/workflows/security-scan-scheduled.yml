@@ -57,6 +57,7 @@ jobs:
           format: 'table'
           severity: 'CRITICAL,HIGH'
           exit-code: '1'  # Fail only on CRITICAL/HIGH vulnerabilities
+          trivyignores: '.trivyignore'
 
       - name: Run Trivy vulnerability scanner (informational - including MEDIUM)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -114,7 +115,27 @@ jobs:
 
             This issue was automatically created by the scheduled security scan workflow.`;
 
-            github.rest.issues.create({
+            // One open alert issue at a time: comment on it instead of
+            // opening a new issue every week (#71-#76).
+            const open = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'security,automated',
+            });
+            const existing = open.data.find(
+              (i) => !i.pull_request && i.title.startsWith('🔒 Security Scan Failed'),
+            );
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body: `Still failing on ${new Date().toISOString().split('T')[0]}: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`,
+              });
+              return;
+            }
+            await github.rest.issues.create({
               owner: context.repo.owner,
               repo: context.repo.repo,
               title: title,
