@@ -12,7 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Runtime image on `python:3.13-alpine`** (#71–#76): 103 MB instead of 176 MB, 6 layers, 0 known CVEs at any severity (was 1 CRITICAL / 57 HIGH on the published 0.8.0). Binary wheels only, no pip/ensurepip in the final stage, non-root. Entrypoint unchanged. Rationale and numbers: `docs/decisions/0001-runtime-image.md`.
-
 - **Dev toolchain** updated: ruff 0.17.6, black 26.12.0, mypy 2.4.1, pylint 4.1.5, pytest 9.2.0, isort 9.0.2; `requirements/dev.txt` recompiled. New lint findings fixed in code (e.g. `__version__` fallback now catches only `PackageNotFoundError`).
 
 ### Fixed
