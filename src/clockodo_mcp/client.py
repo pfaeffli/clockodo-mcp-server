@@ -71,7 +71,7 @@ class ClockodoClient:  # pylint: disable=too-many-public-methods
                 self.base_url = self.base_url.rstrip("/") + "/api/"
 
     @classmethod
-    def from_env(cls) -> "ClockodoClient":
+    def from_env(cls) -> ClockodoClient:
         """
         Create client from environment variables.
 

@@ -75,7 +75,7 @@ class ServerConfig:  # pylint: disable=too-many-instance-attributes
     auth_token: str | None = None
 
     @classmethod
-    def from_env(cls) -> "ServerConfig":
+    def from_env(cls) -> ServerConfig:
         """
         Create configuration from environment variables.
 

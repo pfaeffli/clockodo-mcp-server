@@ -185,8 +185,8 @@ def test_non_retryable_status_is_not_retried(api):
 
 
 def test_shared_http_client_is_reused(api):
-    assert api.http is api.http
     first = api.http
+    assert api.http is first
     api.close()
     assert first.is_closed
     assert api.http is not first

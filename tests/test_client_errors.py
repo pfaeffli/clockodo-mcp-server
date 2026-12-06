@@ -70,9 +70,11 @@ def test_timeout_raises_after_retries(api):
 def test_error_details_are_truncated_and_logged_as_warning(api, caplog):
     respx.get(URL).respond(422, json={"error": "x" * 5000})
 
-    with caplog.at_level(logging.DEBUG, logger="clockodo_mcp.client"):
-        with pytest.raises(httpx.HTTPStatusError) as exc:
-            api.get_me()
+    with (
+        caplog.at_level(logging.DEBUG, logger="clockodo_mcp.client"),
+        pytest.raises(httpx.HTTPStatusError) as exc,
+    ):
+        api.get_me()
 
     message = str(exc.value)
     assert "{'error': 'xxx" in message

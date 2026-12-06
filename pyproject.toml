@@ -52,11 +52,11 @@ dev = [
   # release cannot change CI results without a deliberate bump here. black
   # 26.10.1 clears the arbitrary-file-write advisory in its cache naming and
   # CVE-2026-114134 (code execution via unvalidated version specifier).
-  "ruff==0.14.10",
-  "black==26.10.1",
-  "mypy==1.19.1",
+  "ruff==0.17.6",
+  "black==26.12.0",
+  "mypy==2.4.1",
   # pylint 4.0.9 clears CVE-2026-114608 (untrusted cache deserialisation).
-  "pylint==4.0.9",
+  "pylint==4.1.5",
   "pip-tools>=7.4.0",
   # python-dotenv >= 1.2.2 clears symlink following in set_key.
   "python-dotenv>=1.2.2",
