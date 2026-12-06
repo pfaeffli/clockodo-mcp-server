@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `make live-test`: live end-to-end QA suite (`manual-test/live_test.py`) against a Clockodo trial company, with regression assertions for the 0.8.0 review fixes.
 
+### Changed
+- **Runtime image on `python:3.13-alpine`** (#71–#76): 103 MB instead of 176 MB, 6 layers, 0 known CVEs at any severity (was 1 CRITICAL / 57 HIGH on the published 0.8.0). Binary wheels only, no pip/ensurepip in the final stage, non-root. Entrypoint unchanged. Rationale and numbers: `docs/decisions/0001-runtime-image.md`.
+
+### Security
+- `.trivyignore` emptied: all Debian waivers are obsolete.
+- The weekly scan comments on the open alert issue instead of opening a new one each week.
+
 ## [0.8.0] - 2026-10-04
 
 ### Breaking
