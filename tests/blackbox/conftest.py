@@ -104,7 +104,7 @@ def start_fixture(
             return cached
         client = McpClient(env)
         own.append(client)
-        _start.last_failed = client  # type: ignore[attr-defined]
+        _start.last_started = client  # type: ignore[attr-defined]
         client.initialize()
         if shared:
             _servers[key] = client  # cached only once initialised

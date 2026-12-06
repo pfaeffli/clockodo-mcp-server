@@ -88,7 +88,7 @@ def test_tools_have_schemas_and_annotations(start):
 def test_invalid_role_fails_at_startup(start):
     with pytest.raises((EOFError, McpError, BrokenPipeError)):
         start(role="superuser", shared=False)
-    client = start.last_failed  # the process that refused to start
+    client = start.last_started  # the process that refused to start
     assert client.wait_exit(timeout=10) not in (None, 0)
 
 
