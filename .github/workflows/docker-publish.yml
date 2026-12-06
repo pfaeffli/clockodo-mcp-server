@@ -97,7 +97,12 @@ jobs:
       # The tests run on glibc (Dockerfile.dev); the runtime image is musl.
       # Prove the built image starts and exposes the right tools per role.
       - name: Smoke test amd64 image (MCP stdio tools/list per role)
+        timeout-minutes: 10
         run: python3 scripts/smoke_image.py ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}-amd64
+
+      - name: Smoke test arm64 image (QEMU)
+        timeout-minutes: 20
+        run: python3 scripts/smoke_image.py ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}-arm64
 
       # Vulnerability Scanning with Trivy — both architectures.
       - name: Run Trivy vulnerability scanner (amd64, sarif)

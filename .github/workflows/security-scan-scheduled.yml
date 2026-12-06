@@ -97,16 +97,19 @@ jobs:
       # Close the open alert issue once the scan passes again.
       - name: Close alert issue on success
         if: success()
+        # A failing API call here must not trigger the failure step below.
+        continue-on-error: true
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
-            const open = await github.rest.issues.listForRepo({
+            const open = await github.paginate(github.rest.issues.listForRepo, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               state: 'open',
               labels: 'security,automated',
+              per_page: 100,
             });
-            for (const issue of open.data) {
+            for (const issue of open) {
               if (issue.pull_request || !issue.title.startsWith('🔒 Security Scan Failed')) continue;
               await github.rest.issues.createComment({
                 owner: context.repo.owner,
@@ -148,13 +151,14 @@ jobs:
 
             // One open alert issue at a time: comment on it instead of
             // opening a new issue every week (#71-#76).
-            const open = await github.rest.issues.listForRepo({
+            const open = await github.paginate(github.rest.issues.listForRepo, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               state: 'open',
               labels: 'security,automated',
+              per_page: 100,
             });
-            const existing = open.data.find(
+            const existing = open.find(
               (i) => !i.pull_request && i.title.startsWith('🔒 Security Scan Failed'),
             );
             if (existing) {

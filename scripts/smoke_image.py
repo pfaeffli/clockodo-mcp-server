@@ -15,9 +15,13 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
+import threading
 
 # Tool count per CLOCKODO_MCP_ROLE ("" = no role: built-in default).
 EXPECTED = {"": 16, "employee": 16, "team_leader": 24, "hr_analytics": 5, "admin": 28}
+
+TIMEOUT = 60  # seconds per role
 
 MESSAGES = [
     {
@@ -36,18 +40,23 @@ MESSAGES = [
 
 
 def tool_names(image: str, role: str) -> list[str]:
+    """Names from tools/list of IMAGE started with CLOCKODO_MCP_ROLE=role."""
     cmd = ["docker", "run", "--rm", "-i", "--network", "none"]
     cmd += ["-e", "CLOCKODO_API_USER=smoke@example.com", "-e", "CLOCKODO_API_KEY=x"]
     if role:
         cmd += ["-e", f"CLOCKODO_MCP_ROLE={role}"]
+    errors = tempfile.TemporaryFile(mode="w+")  # pylint: disable=consider-using-with
     with subprocess.Popen(
         cmd + [image],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stderr=errors,
         text=True,
     ) as proc:
         assert proc.stdin is not None and proc.stdout is not None
+        # A server that starts but never answers must not hang CI.
+        watchdog = threading.Timer(TIMEOUT, proc.kill)
+        watchdog.start()
         try:
             for message in MESSAGES:
                 proc.stdin.write(json.dumps(message) + "\n")
@@ -61,23 +70,32 @@ def tool_names(image: str, role: str) -> list[str]:
                 if msg.get("id") == 2:
                     return [t["name"] for t in msg["result"]["tools"]]
         finally:
-            proc.stdin.close()
+            watchdog.cancel()
+            if not proc.stdin.closed:
+                proc.stdin.close()
             proc.wait(timeout=60)
-        stderr = proc.stderr.read() if proc.stderr else ""
+    errors.seek(0)
+    stderr = errors.read()
     raise RuntimeError(
         f"no tools/list answer (exit {proc.returncode}): {stderr[-2000:]}"
     )
 
 
 def main(image: str) -> int:
+    """Check every role; print PASS/FAIL per role; 1 if any failed."""
     failed = False
     for role, expected in EXPECTED.items():
-        names = tool_names(image, role)
+        try:
+            names = tool_names(image, role)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+            print(f"FAIL role={role or 'default'}: {exc}")
+            failed = True
+            continue
         ok = len(names) == expected and "health" in names
         failed |= not ok
-        print(
-            f"{'PASS' if ok else 'FAIL'} role={role or 'default'} tools={len(names)} expected={expected}"
-        )
+        verdict = "PASS" if ok else "FAIL"
+        label = role or "default"
+        print(f"{verdict} role={label} tools={len(names)} expected={expected}")
     return 1 if failed else 0
 
 

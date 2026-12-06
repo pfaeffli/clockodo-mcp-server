@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1
 # Runtime base: python:3.13-alpine. Measured 2026-12-05 against the old
-# python:3.13-slim (Debian 13) image: 103 MB vs 181 MB, and no known CVE at
-# any severity (Trivy) vs 47 HIGH / 62 MEDIUM / 72 LOW. The Debian base shipped util-linux, perl,
-# ncurses, apt, systemd libs... that the server never uses, and their CVEs
-# failed the weekly scan (#71-#76). See docs/decisions/0001-runtime-image.md.
+# python:3.13-slim (Debian 13) image: 103 MB vs 181 MB, and no known CVE
+# at any severity (Trivy) vs 47 HIGH / 62 MEDIUM / 72 LOW. The Debian base
+# shipped util-linux, perl, ncurses, apt, systemd libs... that the server
+# never uses, and their CVEs failed the weekly scan (#71-#76).
+# See docs/decisions/0001-runtime-image.md.
 
 # Stage 1: Builder. Installs the package (and git for setuptools-scm
 # version discovery) into /install; nothing of this stage ships.
