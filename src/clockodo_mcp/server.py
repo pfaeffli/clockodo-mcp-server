@@ -28,6 +28,7 @@ from . import prompts as prompt_templates
 from . import resources as resource_handlers
 from .client import ClockodoClient
 from .config import FeatureGroup, ServerConfig
+from .errors import ClockodoMCPServer
 from .services.team_leader_service import TeamLeaderService
 from .tools import debug_tools, hr_tools, team_leader_tools, user_tools
 from .transport_security import (
@@ -522,7 +523,7 @@ def build_server(cfg: ServerConfig) -> MCPServer:
     Follows Pattern #10 (Environment-Based Behavior): feature flags control
     what is registered; nothing outside the configured role is exposed.
     """
-    server = MCPServer("clockodo")
+    server = ClockodoMCPServer("clockodo")
 
     @server.tool(annotations=READ_ONLY)
     def health() -> dict[str, str | list[str]]:

@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `make live-test`: live end-to-end QA suite (`manual-test/live_test.py`) against a Clockodo trial company, with regression assertions for the 0.8.0 review fixes.
 
+### Fixed
+- **Tool errors name their cause** (#70): network failures (`Clockodo API unreachable: Temporary failure in name resolution (my.clockodo.com)`), timeouts, HTTP errors (status, method, path and Clockodo's message) and argument/permission checks now reach the MCP client instead of the bare `Error executing tool <name>`. Unexpected crashes stay generic. Credentials are never quoted.
+
 ## [0.8.0] - 2026-10-04
 
 ### Breaking
