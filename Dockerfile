@@ -9,7 +9,7 @@
 # Stage 1: Builder. Installs the package (and git for setuptools-scm
 # version discovery) into /install; nothing of this stage ships.
 # Pinned by the multi-arch index digest; Dependabot (docker) bumps it.
-FROM python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e AS builder
+FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -33,7 +33,7 @@ RUN pip install --only-binary=:all: --no-binary=clockodo-mcp \
 
 # Stage 2: Final. The installed package and its runtime dependencies only:
 # no git, no pip, no compiler, no tests.
-FROM python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
