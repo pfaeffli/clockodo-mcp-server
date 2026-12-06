@@ -4,4 +4,4 @@ from .hr_service import HRService
 from .team_leader_service import TeamLeaderService
 from .user_service import UserService
 
-__all__ = ["HRService", "UserService", "TeamLeaderService"]
+__all__ = ["HRService", "TeamLeaderService", "UserService"]

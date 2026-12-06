@@ -6,7 +6,7 @@ Provides resources that allow users to attach and manage context data.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from .client import ClockodoClient
 from .services.user_service import UserService
@@ -130,7 +130,7 @@ def get_recent_entries_resource(days: int = 7) -> dict:
         Dictionary with recent entries data
     """
     client = ClockodoClient.from_env()
-    end_date = datetime.now(timezone.utc)
+    end_date = datetime.now(UTC)
     start_date = end_date - timedelta(days=days)
 
     time_since = start_date.strftime("%Y-%m-%dT00:00:00Z")
