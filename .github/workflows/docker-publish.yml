@@ -132,13 +132,13 @@ jobs:
       # adding a category here would orphan the prior configuration and
       # surface "1 configuration not found" on every future PR.
       - name: Upload Trivy results (amd64) to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         if: always()
         with:
           sarif_file: 'trivy-results-amd64.sarif'
 
       - name: Upload Trivy results (arm64) to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         if: always()
         with:
           sarif_file: 'trivy-results-arm64.sarif'
