@@ -167,6 +167,11 @@ def main(spec_path):
         "necessary confirmation steps. Single-object `GET /{id}` reads are skipped "
         "where a list tool already returns the object. Bulk entry-group writes are "
         "skipped because one call can rewrite months of entries.\n"
+        "- **Money fields:** subproject budgets/revenue and lump-sum prices are "
+        "only returned with `admin_read`. Known gaps, tracked for a follow-up: "
+        "revenue figures inside `get_team_time_summary` groups for team leaders, "
+        "and project budgets in `list_projects` / `clockodo://projects` for every "
+        "role (both predate or sit outside the stripping rule).\n"
     )
     out.append("## Endpoints\n")
     out.append("| Resource | Method | Endpoint | Implemented | Decision |")

@@ -9,6 +9,7 @@ Compared against the official OpenAPI document (https://docs.clockodo.com/openap
 - **Reads** that answer a question an employee, team leader or HR person would ask an assistant are exposed, gated by the existing roles. Employees only ever see their own data: the server fills in their own user id.
 - **Writes** are opt-in: own time data under `user_edit` (on for the employee role), team workflows under `team_leader`, master data under `admin_edit` (off unless set explicitly).
 - **Skipped:** account, access-rights, billing-rate, calendar and HR contract configuration. These change what other people may see or are owed; a mistaken tool call is costly and the Clockodo UI has the necessary confirmation steps. Single-object `GET /{id}` reads are skipped where a list tool already returns the object. Bulk entry-group writes are skipped because one call can rewrite months of entries.
+- **Money fields:** subproject budgets/revenue and lump-sum prices are only returned with `admin_read`. Known gaps, tracked for a follow-up: revenue figures inside `get_team_time_summary` groups for team leaders, and project budgets in `list_projects` / `clockodo://projects` for every role (both predate or sit outside the stripping rule).
 
 ## Endpoints
 
