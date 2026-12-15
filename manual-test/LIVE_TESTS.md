@@ -54,3 +54,21 @@ Everything created is deleted at the end, even if a scenario failed. Running
 clocks are stopped; approved absences are cancelled before deletion; items that
 are already gone (404) count as cleaned. A cleanup row of FAIL lists what must
 be removed by hand.
+
+## In CI
+
+`.github/workflows/live-test.yml` runs the same suite against the trial
+company, using the repository secrets `CLOCKODO_TEST_API_USER`,
+`CLOCKODO_TEST_API_KEY` and optionally `CLOCKODO_TEST_BASE_URL`:
+
+- **PRs labelled `live-test`**: from the PR's source tree. Required before
+  merging any PR that changes API behaviour; the PASS/FAIL table lands in the
+  job summary.
+- **After a release** (`docker-publish.yml` succeeded on a `v*.*.*` tag): the
+  published image is pulled, `scripts/smoke_image.py` checks `tools/list` for
+  every role, and the suite runs *inside* the published image. A release is
+  only done when this job is green.
+- **Manually** via *Run workflow*, optionally with a published image tag.
+
+Runs are serialised (one concurrency group), because they all write to the
+same company. Fork PRs never receive the secrets.
