@@ -27,7 +27,10 @@ guards regressions that only show against the real API.
 ## Setup
 
 1. Create a Clockodo trial company with an admin user, one extra employee user,
-   a team (admin as leader, employee as member), a customer and a service.
+   a team (admin as leader, employee as member), a customer and a service,
+   **and a customer named exactly `clockodo-mcp-live-test-marker`**. Without
+   that marker the suite refuses to run, so credentials of a real company
+   cannot be written to by mistake.
 2. `cp manual-test/.env.live.template manual-test/.env.live` and fill in the
    credentials. Names default to "Demo Customer", "Demo Service",
    "Demo Employee" (override with `LIVE_CUSTOMER`, `LIVE_SERVICE`,
@@ -59,7 +62,7 @@ be removed by hand.
 
 `.github/workflows/live-test.yml` runs the same suite against the trial
 company, using the repository secrets `CLOCKODO_TEST_API_USER`,
-`CLOCKODO_TEST_API_KEY` and optionally `CLOCKODO_TEST_BASE_URL`:
+`CLOCKODO_TEST_API_KEY` (and the optional variable `CLOCKODO_TEST_BASE_URL`):
 
 - **PRs labelled `live-test`**: from the PR's source tree. Required before
   merging any PR that changes API behaviour; the PASS/FAIL table lands in the
@@ -70,5 +73,17 @@ company, using the repository secrets `CLOCKODO_TEST_API_USER`,
   only done when this job is green.
 - **Manually** via *Run workflow*, optionally with a published image tag.
 
-Runs are serialised (one concurrency group), because they all write to the
-same company. Fork PRs never receive the secrets.
+Notes:
+
+- Runs are serialised (one job-level concurrency group), because they all
+  write to the same company. A newer queued run replaces an older *queued*
+  one; re-run a cancelled release verification by hand.
+- `docker-publish.yml` concludes "failure" on a tag until the GitHub release
+  exists (its `attach-sbom` job). The release verification runs anyway, as
+  soon as the image is pushed; if it was never pushed, the pull fails.
+- CI passes no `LIVE_CUSTOMER` / `LIVE_SERVICE` / `LIVE_EMPLOYEE` /
+  `LIVE_WEEK`, so the trial company must use the default names ("Demo
+  Customer", "Demo Service", "Demo Employee") and keep week 2026-10-12 free.
+- The base URL defaults to `https://my.clockodo.com/api/`; override it with
+  the repository *variable* `CLOCKODO_TEST_BASE_URL`.
+- Fork PRs never receive the secrets.

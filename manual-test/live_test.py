@@ -40,6 +40,9 @@ from clockodo_mcp.services.user_service import UserService
 from clockodo_mcp.tools import user_tools
 
 DEFAULT_WEEK = "2026-10-12"
+# A customer with this exact name must exist, or the suite writes nothing.
+# Production companies never have it, so wrong credentials cannot do harm.
+MARKER_CUSTOMER = "clockodo-mcp-live-test-marker"
 DST_DAY = "2026-10-25"
 SECRETS = [
     v for k, v in os.environ.items() if v and any(w in k for w in ("KEY", "TOKEN"))
@@ -615,6 +618,13 @@ def main() -> int:
         print(f"LIVE_WEEK {week} is not a Monday")
         return 2
     try:
+        customers = rows(client.list_customers(), "customers")
+        if not any(c.get("name") == MARKER_CUSTOMER for c in customers):
+            print(
+                f"refusing to run: no customer named {MARKER_CUSTOMER!r}. "
+                "These credentials do not belong to the live-test trial company."
+            )
+            return 2
         ids = lookup_ids()
     except Exception as exc:  # noqa: BLE001  pylint: disable=broad-exception-caught
         print("setup failed:", type(exc).__name__, clip(str(exc)))
