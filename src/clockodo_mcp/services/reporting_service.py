@@ -36,13 +36,17 @@ OWN_GROUPINGS = (
 )
 ALL_GROUPINGS = OWN_GROUPINGS + ("users_id",)
 MAX_GROUPING_FIELDS = 3
-MIN_YEAR, MAX_YEAR = 2000, 2100
+MIN_YEAR, MAX_YEAR = 2000, 2037  # 2037: cap of the Clockodo API
 MIN_TEXT_LIMIT, MAX_TEXT_LIMIT = 1, 100
+MAX_TERM_LENGTH = 1000
+# Money fields only ADMIN_READ may see (master data is open to every role)
+SUBPROJECT_FINANCIAL = ("budget", "billed_money", "revenue_factor")
+LUMP_SUM_FINANCIAL = ("price",)
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def check_year(year: int) -> int:
-    """Reject years outside 2000..2100."""
+    """Reject years outside 2000..2037."""
     if not isinstance(year, int) or not MIN_YEAR <= year <= MAX_YEAR:
         raise UserInputError(f"year must be between {MIN_YEAR} and {MAX_YEAR}")
     return year
@@ -94,8 +98,76 @@ def check_limit(limit: int) -> int:
 class ReportingService:
     """Read-only reports; every method works on the user id it is given."""
 
-    def __init__(self, client: ClockodoClient):
+    def __init__(self, client: ClockodoClient, company_wide: bool = False):
+        """
+        Args:
+            client: Clockodo API client
+            company_wide: True with ADMIN_READ. Otherwise team summaries are
+                limited to the caller's teams, `texts_id` grouping is refused
+                and financial fields are stripped from master data.
+        """
         self.client = client
+        self.company_wide = company_wide
+
+    def _strip(self, resp: dict, key: str, fields: tuple[str, ...]) -> dict:
+        """Remove financial fields from every item unless company-wide."""
+        if not self.company_wide:
+            resp[key] = [
+                {k: v for k, v in item.items() if k not in fields}
+                for item in resp.get(key) or []
+            ]
+        return resp
+
+    def team_time_summary(
+        self,
+        caller_id: int | None,
+        time_since: str,
+        time_until: str,
+        group_by: list[str],
+        user_id: int | None = None,
+    ) -> dict:
+        """
+        Aggregate entries for a team leader (or company-wide with ADMIN_READ).
+
+        Without company-wide access only the teams `caller_id` leads are
+        visible, `texts_id` grouping is refused, and `user_id` must belong to
+        one of those teams.
+        """
+        if self.company_wide:
+            return self.time_summary(
+                time_since, time_until, group_by, user_id, allow_users_id=True
+            )
+        allowed = tuple(g for g in ALL_GROUPINGS if g != "texts_id")
+        if "texts_id" in (group_by or []):
+            raise UserInputError("Grouping by texts_id is not available to you")
+        fields = check_group_by(group_by, allowed)
+        since, until = normalize_range(time_since, time_until)
+        led = [
+            t
+            for t in self.client.list_teams().get("teams") or []
+            if t.get("leader") == caller_id
+        ]
+        if not led:
+            raise UserInputError("You do not lead any team")
+        if user_id is not None:
+            if not any(user_id in (t.get("user_ids") or []) for t in led):
+                raise UserInputError(
+                    f"User {user_id} is not a member of a team you lead"
+                )
+            return self.client.get_entry_groups(since, until, fields, user_id)
+        teams = []
+        for team in led:
+            resp = self.client.get_entry_groups(
+                since, until, fields, team_id=team["id"]
+            )
+            teams.append(
+                {
+                    "teams_id": team["id"],
+                    "name": team.get("name"),
+                    "groups": resp.get("groups"),
+                }
+            )
+        return {"teams": teams}
 
     def time_summary(
         self,
@@ -116,6 +188,8 @@ class ReportingService:
         """Search previous entry descriptions of a user."""
         if not isinstance(term, str) or not term.strip():
             raise UserInputError("term must not be empty")
+        if len(term) > MAX_TERM_LENGTH:
+            raise UserInputError(f"term is too long (maximum {MAX_TERM_LENGTH})")
         return self.client.search_entry_texts(
             term.strip(), items=check_limit(limit), user_id=user_id
         )
@@ -151,11 +225,19 @@ class ReportingService:
 
     def lump_sum_services(self) -> dict:
         """All lump sum services."""
-        return self.client.list_lump_sum_services()
+        return self._strip(
+            self.client.list_lump_sum_services(),
+            "lump_sum_services",
+            LUMP_SUM_FINANCIAL,
+        )
 
     def subprojects(self, project_id: int | None = None) -> dict:
         """Subprojects, optionally of one project."""
-        return self.client.list_subprojects(project_id)
+        return self._strip(
+            self.client.list_subprojects(project_id),
+            "subprojects",
+            SUBPROJECT_FINANCIAL,
+        )
 
     def project_reports(self, project_id: int | None = None) -> dict:
         """Project budget reports, optionally of one project."""

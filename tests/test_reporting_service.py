@@ -81,7 +81,7 @@ def test_work_times_accepts_366_days():
     client.list_work_times.assert_called_once_with("2025-01-01", "2026-01-02", 42)
 
 
-@pytest.mark.parametrize("year", [1999, 2101])
+@pytest.mark.parametrize("year", [1999, 2038])
 def test_year_bounds(year):
     service, client = _user_service()
     for call in (service.get_my_vacation_entitlement, service.get_my_overtime_carry):
@@ -155,3 +155,129 @@ def test_master_data_delegation():
     client.list_lump_sum_services.assert_called_once_with()
     client.list_subprojects.assert_called_once_with(4)
     client.list_project_reports.assert_called_once_with(4)
+
+
+def test_year_boundaries_accepted():
+    client = MagicMock()
+    svc = ReportingService(client)
+    svc.nonbusiness_days(2000)
+    svc.nonbusiness_days(2037)
+
+
+def test_search_term_max_length():
+    service, client = _user_service()
+    with pytest.raises(UserInputError):
+        service.search_my_entry_texts("x" * 1001)
+    service.search_my_entry_texts("x" * 1000)
+    client.search_entry_texts.assert_called_once()
+
+
+def test_own_work_times_and_entitlement_send_callers_id():
+    service, client = _user_service(me=42)
+    client.list_holidays_quota.return_value = {"data": []}
+    client.list_holidays_carry.return_value = {"data": []}
+    service.get_my_work_times("2026-01-01", "2026-01-02")
+    assert client.list_work_times.call_args.args[2] == 42
+    service.get_my_vacation_entitlement(2026)
+    assert client.list_holidays_quota.call_args.args[0] == 42
+    assert client.list_holidays_carry.call_args.args[0] == 42
+
+
+def test_user_service_builds_reporting_service_once():
+    service, _ = _user_service()
+    assert service._reports is service._reports  # pylint: disable=protected-access
+
+
+# ----- team leader scope -----
+
+TEAMS = {
+    "teams": [
+        {"id": 1, "name": "A", "leader": 42, "user_ids": [10, 11]},
+        {"id": 2, "name": "B", "leader": 99, "user_ids": [20]},
+        {"id": 3, "name": "C", "leader": 42, "user_ids": [30]},
+    ]
+}
+
+
+def _leader():
+    client = MagicMock()
+    client.list_teams.return_value = TEAMS
+    client.get_entry_groups.return_value = {"groups": [{"x": 1}]}
+    return ReportingService(client), client
+
+
+def test_team_summary_queries_each_led_team():
+    svc, client = _leader()
+    out = svc.team_time_summary(42, *RANGE, ["users_id"])
+    assert out == {
+        "teams": [
+            {"teams_id": 1, "name": "A", "groups": [{"x": 1}]},
+            {"teams_id": 3, "name": "C", "groups": [{"x": 1}]},
+        ]
+    }
+    assert [c.kwargs["team_id"] for c in client.get_entry_groups.call_args_list] == [
+        1,
+        3,
+    ]
+
+
+def test_team_summary_user_must_be_member_of_led_team():
+    svc, client = _leader()
+    with pytest.raises(UserInputError, match="not a member of a team you lead"):
+        svc.team_time_summary(42, *RANGE, ["day"], user_id=20)
+    client.get_entry_groups.assert_not_called()
+    svc.team_time_summary(42, *RANGE, ["day"], user_id=30)
+    assert client.get_entry_groups.call_args.args[3] == 30
+
+
+def test_team_summary_without_led_team():
+    svc, _ = _leader()
+    with pytest.raises(UserInputError, match="do not lead"):
+        svc.team_time_summary(7, *RANGE, ["day"])
+
+
+def test_team_summary_refuses_texts_id_unless_company_wide():
+    svc, client = _leader()
+    with pytest.raises(UserInputError):
+        svc.team_time_summary(42, *RANGE, ["texts_id"])
+    client.list_teams.assert_not_called()
+    admin = ReportingService(client, company_wide=True)
+    admin.team_time_summary(None, *RANGE, ["texts_id"])
+    client.get_entry_groups.assert_called_once()
+
+
+def test_company_wide_summary_skips_team_lookup():
+    client = MagicMock()
+    svc = ReportingService(client, company_wide=True)
+    svc.team_time_summary(None, *RANGE, ["users_id"], user_id=5)
+    client.list_teams.assert_not_called()
+    assert client.get_entry_groups.call_args.args[3] == 5
+
+
+# ----- financial fields -----
+
+
+def test_master_data_strips_financial_fields():
+    client = MagicMock()
+    client.list_subprojects.return_value = {
+        "subprojects": [
+            {"id": 1, "name": "s", "budget": 5, "billed_money": 1, "revenue_factor": 2}
+        ]
+    }
+    client.list_lump_sum_services.return_value = {
+        "lump_sum_services": [{"id": 1, "name": "l", "price": 9}]
+    }
+    svc = ReportingService(client)
+    assert svc.subprojects()["subprojects"] == [{"id": 1, "name": "s"}]
+    assert svc.lump_sum_services()["lump_sum_services"] == [{"id": 1, "name": "l"}]
+
+
+def test_master_data_keeps_financial_fields_company_wide():
+    client = MagicMock()
+    client.list_subprojects.return_value = {"subprojects": [{"id": 1, "budget": 5}]}
+    client.list_lump_sum_services.return_value = {
+        "lump_sum_services": [{"id": 1, "price": 9}]
+    }
+    svc = ReportingService(client, company_wide=True)
+    assert svc.subprojects()["subprojects"][0]["budget"] == 5
+    assert svc.lump_sum_services()["lump_sum_services"][0]["price"] == 9

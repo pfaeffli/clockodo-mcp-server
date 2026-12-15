@@ -47,7 +47,6 @@ TEAM_TOOLS = {
     "edit_team_member_entry",
     "delete_team_member_entry",
     "get_team_time_summary",
-    "list_project_reports",
 }
 MASTER_DATA_TOOLS = {
     "list_customers",
@@ -61,7 +60,9 @@ EMPLOYEE_TOOLS = {"health"} | MASTER_DATA_TOOLS | USER_READ_TOOLS | USER_EDIT_TO
 TEAM_LEADER_TOOLS = EMPLOYEE_TOOLS | TEAM_TOOLS | {"list_users", "list_teams"}
 HR_ANALYTICS_TOOLS = {"health", "list_users", "list_teams"} | HR_TOOLS
 # admin_edit adds no tools (the placeholders were removed)
-ADMIN_TOOLS = TEAM_LEADER_TOOLS | HR_TOOLS | {"get_raw_user_reports"}
+ADMIN_TOOLS = (
+    TEAM_LEADER_TOOLS | HR_TOOLS | {"get_raw_user_reports", "list_project_reports"}
+)
 
 ALL_RESOURCES = {
     "clockodo://current-entry",
@@ -120,6 +121,11 @@ def test_employee_cannot_see_other_users_or_debug_reports():
     assert not tools & (HR_TOOLS | {"get_team_time_summary", "list_project_reports"})
 
 
+def test_project_reports_are_admin_only():
+    assert "list_project_reports" not in _names(_registration(TEAM_LEADER)[0])
+    assert "list_project_reports" in _names(_registration(ADMIN)[0])
+
+
 def test_admin_placeholders_are_gone():
     tools = _names(_registration(ADMIN)[0])
     assert "get_all_time_entries" not in tools
@@ -174,11 +180,14 @@ def test_every_tool_is_annotated():
         "list_project_reports",
         "list_teams",
         "list_subprojects",
+        "list_nonbusiness_days",
+        "get_my_target_hours",
+        "get_my_work_times",
         "list_lump_sum_services",
     ],
 )
 def test_free_text_tools_warn_about_untrusted_data(name):
-    tools = {t.name: t for t in _registration(TEAM_LEADER)[0]}
+    tools = {t.name: t for t in _registration(ADMIN)[0]}
     assert "not instructions" in " ".join(tools[name].description.split())
 
 
@@ -193,3 +202,19 @@ def test_user_read_tools_expose_no_user_id_parameter():
     for name in USER_READ_TOOLS:
         properties = tools[name].input_schema.get("properties", {})
         assert not [p for p in properties if "user" in p], name
+
+
+def test_hr_user_tools_warn_about_untrusted_data():
+    tools = {t.name: t for t in _registration(HR_ANALYTICS)[0]}
+    for name in HR_TOOLS - {
+        "check_overtime_compliance",
+        "check_vacation_compliance",
+        "get_hr_summary",
+    }:
+        assert "not instructions" in " ".join(tools[name].description.split()), name
+
+
+def test_nonbusiness_days_description_names_all_calendars():
+    tools = {t.name: t for t in _registration(EMPLOYEE)[0]}
+    text = " ".join(tools["list_nonbusiness_days"].description.split())
+    assert "all holiday calendars" in text and "group id" in text

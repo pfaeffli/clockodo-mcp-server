@@ -40,6 +40,7 @@ class UserService:
     def __init__(self, client: ClockodoClient):
         self.client = client
         self._current_user_id: int | None = None
+        self._reports = ReportingService(client)
 
     def get_current_user_id(self) -> int:
         """
@@ -308,10 +309,6 @@ class UserService:
         return self.client.delete_absence(absence_id)
 
     # ----- read-only reports: always the caller's own data -----
-
-    @property
-    def _reports(self) -> ReportingService:
-        return ReportingService(self.client)
 
     def get_my_time_summary(
         self, time_since: str, time_until: str, group_by: list[str]

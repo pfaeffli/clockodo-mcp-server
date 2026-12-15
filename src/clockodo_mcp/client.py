@@ -555,6 +555,7 @@ class ClockodoClient:  # pylint: disable=too-many-public-methods
         time_until: str,
         grouping: list[str],
         user_id: int | None = None,
+        team_id: int | None = None,
     ) -> dict:
         """
         Get aggregated entry groups (v2 API): `{"groups": [...]}`.
@@ -564,6 +565,7 @@ class ClockodoClient:  # pylint: disable=too-many-public-methods
             time_until: End in ISO 8601 UTC
             grouping: Clockodo grouping fields, e.g. ["projects_id", "day"]
             user_id: Optional user ID to restrict the entries to
+            team_id: Optional team ID to restrict the entries to
         """
         params: dict[str, str | int | list[str]] = {
             "time_since": time_since,
@@ -572,6 +574,8 @@ class ClockodoClient:  # pylint: disable=too-many-public-methods
         }
         if user_id is not None:
             params["filter[users_id]"] = user_id
+        if team_id is not None:
+            params["filter[teams_id]"] = team_id
         return self._request("GET", "v2/entrygroups", params=params)
 
     def search_entry_texts(

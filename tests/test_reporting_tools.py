@@ -35,7 +35,7 @@ def test_user_tools(client):
 
 def test_reporting_tools(client):
     reporting_tools.get_team_time_summary(
-        "2026-11-01T00:00:00", "2026-11-02T00:00:00", ["users_id"]
+        "2026-11-01T00:00:00", "2026-11-02T00:00:00", ["users_id"], company_wide=True
     )
     reporting_tools.list_project_reports(1)
     reporting_tools.get_user_target_hours(2)
@@ -69,7 +69,8 @@ def test_summary_tools_default_group_by_when_omitted(monkeypatch):
     )
     monkeypatch.setattr(
         "clockodo_mcp.tools.reporting_tools.get_team_time_summary",
-        lambda since, until, group_by, user_id: calls.append(group_by) or {},
+        lambda since, until, group_by, user_id, company_wide: calls.append(group_by)
+        or {},
     )
     srv = build_server(ServerConfig(user_read=True, team_leader=True))
     args = {"time_since": "2026-01-01T00:00:00", "time_until": "2026-01-31T00:00:00"}
@@ -77,3 +78,14 @@ def test_summary_tools_default_group_by_when_omitted(monkeypatch):
     asyncio.run(srv.call_tool("get_team_time_summary", args))
 
     assert calls == [["customers_id"], ["users_id"]]
+
+
+def test_team_summary_tool_resolves_caller(client):
+    client.list_teams.return_value = {
+        "teams": [{"id": 3, "name": "T", "leader": 5, "user_ids": [8]}]
+    }
+    client.get_entry_groups.return_value = {"groups": []}
+    out = reporting_tools.get_team_time_summary(
+        "2026-11-01T00:00:00", "2026-11-02T00:00:00", ["users_id"]
+    )
+    assert out["teams"][0]["teams_id"] == 3

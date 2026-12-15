@@ -187,3 +187,10 @@ def test_list_project_reports_filters_rows_locally(client):
     out = client.list_project_reports(2)
     assert out["reports"] == [{"projects_id": 2}, {"projects_id": 2}]
     assert not route.calls[1].request.url.params
+
+
+@respx.mock
+def test_get_entry_groups_team_filter(client):
+    route = _mock("v2/entrygroups", {"groups": []})
+    client.get_entry_groups("a", "b", ["day"], team_id=4)
+    assert route.calls[0].request.url.params["filter[teams_id]"] == "4"

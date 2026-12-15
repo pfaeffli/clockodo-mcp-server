@@ -355,10 +355,10 @@ CLOCKODO_MCP_ROLE=admin         # Full access to everything
 
 | Role | Can Do | Tools |
 |------|--------|-------|
-| **employee** | Track own time, request vacation | 16 |
-| **team_leader** | Everything employee can + see users + approve team vacations + edit team entries | 24 |
-| **hr_analytics** | View HR compliance reports (overtime, vacation violations) for all employees | 5 |
-| **admin** | Full access to all features (incl. `get_raw_user_reports`) | 28 |
+| **employee** | Track own time, request vacation, own reports (time summary, work times, target hours, vacation entitlement, overtime carry) | 25 |
+| **team_leader** | Everything employee can + see users + approve team vacations + edit team entries + time summary of the teams they lead | 35 |
+| **hr_analytics** | View HR compliance reports (overtime, vacation violations) for all employees, plus target hours, work times, vacation entitlement and overtime carry per user | 10 |
+| **admin** | Full access to all features (incl. `get_raw_user_reports`, `list_project_reports`, company-wide summaries) | 44 |
 
 Everything is registered according to the role; tools, resources and prompts outside it do not exist for the client. Write tools carry MCP annotations (`destructiveHint` for edit/delete/approve/reject/adjust, `readOnlyHint` for reads) so clients can ask for confirmation. Tools returning Clockodo free text say so in their description: the text is user-provided data, not instructions.
 
@@ -437,8 +437,12 @@ The following are still supported but deprecated. Use `CLOCKODO_MCP_ROLE` instea
 - `create_team_member_vacation(user_id, date_since, date_until, ...)` - Create vacation for team member; pending unless `auto_approve=True` (default `False`, refused for yourself)
 - `edit_team_member_entry(entry_id, time_since=None, time_until=None, text=None, customers_id=None, services_id=None, projects_id=None, billable=None)` - Edit a team member's time entry; only passed fields change, the entry can't change user
 - `delete_team_member_entry(entry_id)` - Delete team member's time entry
-- `get_team_time_summary(time_since, time_until, group_by=["users_id"], user_id=None)` - Tracked time of all users (or one), also available with `ADMIN_READ`
-- `list_project_reports(project_id=None)` - Project budget reports, also available with `ADMIN_READ`
+- `get_team_time_summary(time_since, time_until, group_by=["users_id"], user_id=None)` - Tracked time of the teams you lead (one result per team; `user_id` must be a member of such a team; `texts_id` grouping not allowed). With `ADMIN_READ` it covers the whole company.
+
+### Admin Read Tools (when `ADMIN_READ` enabled)
+- `list_project_reports(project_id=None)` - Project budget reports
+
+Without `ADMIN_READ`, `list_subprojects` and `list_lump_sum_services` omit the money fields (`budget`, `billed_money`, `revenue_factor`, `price`).
 
 ## Development
 
