@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
-# Runtime base: python:3.13-alpine. Measured 2026-12-05 against the old
-# python:3.13-slim (Debian 13) image: 103 MB vs 181 MB, and no known CVE
-# at any severity (Trivy) vs 47 HIGH / 62 MEDIUM / 72 LOW. The Debian base
+# Runtime base: python:3.13-alpine, trimmed and flattened to one layer.
+# Measured 2026-12-05: 81 MB (103 MB before trimming, 181 MB for the old
+# python:3.13-slim/Debian 13 image) and no known CVE at any severity (Trivy)
+# vs 47 HIGH / 62 MEDIUM / 72 LOW. The Debian base
 # shipped util-linux, perl, ncurses, apt, systemd libs... that the server
 # never uses, and their CVEs failed the weekly scan (#71-#76).
 # See docs/decisions/0001-runtime-image.md.
@@ -31,12 +32,10 @@ COPY . .
 RUN pip install --only-binary=:all: --no-binary=clockodo-mcp \
         --prefix=/install .
 
-# Stage 2: Final. The installed package and its runtime dependencies only:
-# no git, no pip, no compiler, no tests.
-FROM python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+# Stage 2: Trim. The runtime base plus the installed package, patched and
+# stripped of what a stdio/SSE server never uses. Nothing here ships as a layer
+# (see stage 3).
+FROM python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e AS trim
 
 # Apply security patches; drop pip/ensurepip (unused at runtime, and pip's
 # vendored packages carry their own CVEs) and stdlib parts no server needs.
@@ -49,6 +48,43 @@ RUN apk upgrade --no-cache \
 
 # Copy the installed files from the builder stage
 COPY --from=builder /install /usr/local
+
+# Measured trims (docs/decisions/0001-runtime-image.md), each verified by the
+# smoke test and the black-box suite against the built image:
+#  - tests/ directories and .pyi stubs of the installed packages;
+#  - stdlib and extension modules a server never imports (unittest, sqlite3,
+#    dbm, curses, the REPL, C test modules, build-only config dir);
+#  - the stdlib as .pyc only. The official image ships it without bytecode, so
+#    every start compiled ~400 modules from source (2.2 s to answer tools/list
+#    instead of 1.1 s). Installed packages keep their sources.
+# cryptography (15 MB) stays: mcp imports it unconditionally.
+RUN set -eu; \
+    py=/usr/local/lib/python3.13; sp=$py/site-packages; \
+    find "$sp" \( -name tests -o -name test \) -type d -prune -exec rm -rf {} +; \
+    find "$sp" -name '*.pyi' -delete; \
+    cd "$py"; \
+    rm -rf unittest doctest.py turtle.py sqlite3 dbm curses _pyrepl \
+        config-3.13-x86_64-linux-musl __hello__.py __phello__ antigravity.py; \
+    rm -f lib-dynload/_test*.so lib-dynload/_xx*.so lib-dynload/xx*.so \
+        lib-dynload/_ctypes_test*.so lib-dynload/_tkinter*.so \
+        lib-dynload/_curses*.so lib-dynload/_gdbm*.so lib-dynload/_dbm*.so \
+        lib-dynload/_sqlite3*.so; \
+    python -m compileall -b -q -j0 -x site-packages . >/dev/null; \
+    find . -path ./site-packages -prune -o -name '*.py' -type f -print | xargs rm -f; \
+    find . -path ./site-packages -prune -o -name __pycache__ -type d -print | xargs rm -rf
+
+# Stage 3: Final. One layer: deletions in the trim stage would otherwise stay
+# in the base image's layers and still be pulled (the base's own layer holds
+# 18 MB that stage 2 removes). `scratch` has no ENV: PATH and LANG are what
+# the python image sets; PYTHON_VERSION/GPG_KEY are informational only.
+FROM scratch
+
+COPY --from=trim / /
+
+ENV PATH=/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin \
+    LANG=C.UTF-8 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
 # Default env vars for Clockodo (override at runtime)
 ENV CLOCKODO_BASE_URL="https://my.clockodo.com/api/"
