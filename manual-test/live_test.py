@@ -35,6 +35,7 @@ import httpx
 from clockodo_mcp import resources
 from clockodo_mcp.client import ClockodoClient
 from clockodo_mcp.services.hr_service import HRService
+from clockodo_mcp.services.reporting_service import ReportingService
 from clockodo_mcp.services.team_leader_service import TeamLeaderService
 from clockodo_mcp.services.user_service import UserService
 from clockodo_mcp.tools import user_tools
@@ -608,6 +609,126 @@ def scenarios_team_hr_resources(ids: dict[str, int], week: date) -> None:
     run("11", "recent-entries returns only own entries", "users_ids == [me]", t11b)
 
 
+def scenarios_reporting(ids: dict[str, int], week: date) -> None:
+    """Scenario 13: read-only reporting endpoints (creates nothing)."""
+    me, mon = ids["me"], day(week, 0)
+    sun = day(week, 6)
+    year = week.year
+    since, until = f"{mon}T00:00:00", f"{sun}T23:59:59"
+    rep = ReportingService(client)
+
+    def shape(resp: Any, key: str) -> Outcome:
+        ok = isinstance(resp, dict) and isinstance(resp.get(key), list)
+        return check(ok, f"{key}: {len(resp[key]) if ok else type(resp).__name__}")
+
+    cases: list[tuple[str, str, str, Callable[[], Any]]] = [
+        (
+            "time summary",
+            "groups",
+            "groups list",
+            lambda: user_svc.get_my_time_summary(since, until, ["day"]),
+        ),
+        (
+            "team time summary",
+            "groups",
+            "groups list",
+            lambda: rep.time_summary(since, until, ["users_id"], allow_users_id=True),
+        ),
+        (
+            "entry text search",
+            "data",
+            "data list",
+            lambda: user_svc.search_my_entry_texts("a", 5),
+        ),
+        (
+            "target hours",
+            "targethours",
+            "targethours list",
+            user_svc.get_my_target_hours,
+        ),
+        (
+            "work times",
+            "work_time_days",
+            "work_time_days list",
+            lambda: user_svc.get_my_work_times(mon, sun),
+        ),
+        (
+            "overtime carry",
+            "data",
+            "data list",
+            lambda: user_svc.get_my_overtime_carry(year),
+        ),
+        ("non-business days", "data", "data list", lambda: rep.nonbusiness_days(year)),
+        ("teams", "teams", "teams list", rep.teams),
+        (
+            "lump sum services",
+            "lump_sum_services",
+            "lump_sum_services list",
+            rep.lump_sum_services,
+        ),
+        ("subprojects", "subprojects", "subprojects list", rep.subprojects),
+        ("project reports", "reports", "reports list", rep.project_reports),
+        (
+            "HR: user target hours",
+            "targethours",
+            "targethours list",
+            lambda: rep.target_hours(me),
+        ),
+        (
+            "HR: user work times",
+            "work_time_days",
+            "work_time_days list",
+            lambda: rep.work_times(me, mon, sun),
+        ),
+        (
+            "HR: user overtime carry",
+            "data",
+            "data list",
+            lambda: rep.overtime_carry(me, year),
+        ),
+    ]
+    for name, key, expected, call in cases:
+        run("13", f"reporting: {name}", expected, lambda c=call, k=key: shape(c(), k))
+
+    def t13_vac() -> Outcome:
+        out = user_svc.get_my_vacation_entitlement(year)
+        ok = out.get("year") == year and isinstance(out.get("quota"), list)
+        return check(ok and isinstance(out.get("carry"), list), clip(out, 100))
+
+    run(
+        "13", "reporting: vacation entitlement", "year, quota list, carry list", t13_vac
+    )
+
+    def t13_filter() -> Outcome:
+        # The own summary must contain exactly the caller's entries: Clockodo
+        # silently ignoring filter[users_id] would show up as a mismatch.
+        groups = user_svc.get_my_time_summary(since, until, ["day"])["groups"]
+        summary = sum(int(g.get("duration") or 0) for g in groups)
+        entries = rows(user_svc.get_my_entries(since, until), "entries")
+        own = sum(int(e.get("duration") or 0) for e in entries)
+        # Scenario 13 runs before cleanup, so entries created by the earlier
+        # scenarios are still there: an empty week would prove nothing.
+        proven = own > 0 or not ENTRIES
+        return check(
+            summary == own and proven,
+            f"summary={summary}s own entries={own}s ({len(entries)} entries)",
+        )
+
+    run("13", "reporting: own summary = own entries", "equal durations", t13_filter)
+
+    def t13_team() -> Outcome:
+        # Team-leader scope without admin_read: only teams the caller leads.
+        limited = ReportingService(client, company_wide=False)
+        try:
+            out = limited.team_time_summary(me, since, until, ["users_id"], None)
+        except ValueError as exc:
+            return check("lead any team" in str(exc), f"refused: {clip(exc, 80)}")
+        teams = out.get("teams")
+        return check(isinstance(teams, list), f"teams: {clip(teams, 80)}")
+
+    run("13", "reporting: team summary limited to led teams", "teams list", t13_team)
+
+
 def main() -> int:
     """Run all scenarios, print the result table, return the exit code."""
     week = date.fromisoformat(os.getenv("LIVE_WEEK") or DEFAULT_WEEK)
@@ -626,6 +747,7 @@ def main() -> int:
         scenarios_timezones(ids, week)
         scenarios_entries_absences(ids, week)
         scenarios_team_hr_resources(ids, week)
+        scenarios_reporting(ids, week)
     finally:
         run("12", "cleanup", "nothing left behind", cleanup)
 

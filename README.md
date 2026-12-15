@@ -355,10 +355,10 @@ CLOCKODO_MCP_ROLE=admin         # Full access to everything
 
 | Role | Can Do | Tools |
 |------|--------|-------|
-| **employee** | Track own time, request vacation | 16 |
-| **team_leader** | Everything employee can + see users + approve team vacations + edit team entries | 24 |
-| **hr_analytics** | View HR compliance reports (overtime, vacation violations) for all employees | 5 |
-| **admin** | Full access to all features (incl. `get_raw_user_reports`) | 28 |
+| **employee** | Track own time, request vacation, own reports (time summary, work times, target hours, vacation entitlement, overtime carry) | 25 |
+| **team_leader** | Everything employee can + see users + approve team vacations + edit team entries + time summary of the teams they lead | 35 |
+| **hr_analytics** | View HR compliance reports (overtime, vacation violations) for all employees, plus target hours, work times, vacation entitlement and overtime carry per user | 10 |
+| **admin** | Full access to all features (incl. `get_raw_user_reports`, `list_project_reports`, company-wide summaries) | 44 |
 
 Everything is registered according to the role; tools, resources and prompts outside it do not exist for the client. Write tools carry MCP annotations (`destructiveHint` for edit/delete/approve/reject/adjust, `readOnlyHint` for reads) so clients can ask for confirmation. Tools returning Clockodo free text say so in their description: the text is user-provided data, not instructions.
 
@@ -385,6 +385,8 @@ The following are still supported but deprecated. Use `CLOCKODO_MCP_ROLE` instea
 ### Core Tools
 - `health` - Health check (always available; shows enabled features)
 - `list_customers`, `list_services`, `list_projects` - Master data (`USER_READ`, `USER_EDIT`, `TEAM_LEADER` or `ADMIN_READ`)
+- `list_nonbusiness_days(year)`, `list_lump_sum_services()`, `list_subprojects(project_id=None)` - More master data (same groups)
+- `list_teams()` - List teams (`TEAM_LEADER`, `HR_READONLY` or `ADMIN_READ`)
 - `list_users` - List all Clockodo users (`TEAM_LEADER`, `HR_READONLY` or `ADMIN_READ`; not for employees)
 - `get_raw_user_reports(year)` - Raw API response for debugging (`ADMIN_READ` only)
 
@@ -402,11 +404,21 @@ The following are still supported but deprecated. Use `CLOCKODO_MCP_ROLE` instea
 - `check_overtime_compliance(year, max_overtime_hours)` - Check employee overtime
 - `check_vacation_compliance(year, min_vacation_days, max_vacation_remaining)` - Check vacation usage
 - `get_hr_summary(year, ...)` - Complete HR compliance report
+- `get_user_target_hours(user_id)` - Target hours of a user (`HR_READONLY` or `ADMIN_READ`)
+- `get_user_work_times(user_id, date_since, date_until)` - Daily work times of a user (max 366 days)
+- `get_user_vacation_entitlement(user_id, year)` - Holiday quota and carry-over of a user
+- `get_user_overtime_carry(user_id, year)` - Overtime carry-over of a user
 
 ### User Tools (when `USER_READ` or `USER_EDIT` enabled)
 - `get_my_clock()` - Get currently running clock
 - `get_my_time_entries(time_since, time_until)` - Get your time entries
 - `get_my_absences(year, absence_type=None)` - List your absences for a year (all statuses), including the `id` needed to delete or adjust them
+- `get_my_time_summary(time_since, time_until, group_by=["customers_id"])` - Your tracked time grouped by up to 3 of billable, customers_id, day, month, is_lumpsum, lumpsum_services_id, projects_id, services_id, subprojects_id, texts_id, week, year (`USER_READ`)
+- `search_my_entry_texts(term, limit=20)` - Search your earlier entry descriptions (limit 1-100)
+- `get_my_target_hours()` - Your target hours
+- `get_my_work_times(date_since, date_until)` - Your daily work times (YYYY-MM-DD, max 366 days)
+- `get_my_vacation_entitlement(year)` - Your holiday quota and carry-over (`{year, quota, carry}`)
+- `get_my_overtime_carry(year)` - Your overtime carry-over
 - `start_my_clock(...)` - Start tracking time
 - `stop_my_clock()` - Stop tracking time
 - `add_my_time_entry(...)` - Add a manual time entry
@@ -425,6 +437,12 @@ The following are still supported but deprecated. Use `CLOCKODO_MCP_ROLE` instea
 - `create_team_member_vacation(user_id, date_since, date_until, ...)` - Create vacation for team member; pending unless `auto_approve=True` (default `False`, refused for yourself)
 - `edit_team_member_entry(entry_id, time_since=None, time_until=None, text=None, customers_id=None, services_id=None, projects_id=None, billable=None)` - Edit a team member's time entry; only passed fields change, the entry can't change user
 - `delete_team_member_entry(entry_id)` - Delete team member's time entry
+- `get_team_time_summary(time_since, time_until, group_by=["users_id"], user_id=None)` - Tracked time of the teams you lead (one result per team; `user_id` must be a member of such a team; `texts_id` grouping not allowed). With `ADMIN_READ` it covers the whole company.
+
+### Admin Read Tools (when `ADMIN_READ` enabled)
+- `list_project_reports(project_id=None)` - Project budget reports
+
+Without `ADMIN_READ`, `list_subprojects` and `list_lump_sum_services` omit the money fields (`budget`, `billed_money`, `revenue_factor`, `price`).
 
 ## Development
 
