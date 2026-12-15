@@ -39,13 +39,16 @@ help:: ##@Usage Show this help.
 	@echo ""
 	@perl -e '$(HELP_FUN)' $(MAKEFILE_LIST)
 
-.PHONY: build-mcp test live-test lint type format format-check manual-test clean security-scan vulnerability-scan license-check docker-scan sbom all-scans
+.PHONY: build-mcp test blackbox-test live-test lint type format format-check manual-test clean security-scan vulnerability-scan license-check docker-scan sbom all-scans
 
 build-mcp:	##@Docker Build clockodo-mcp:latest image
 	docker build -t clockodo-mcp:latest .
 
 test:	##@Testing Run pytest with coverage in container
 	docker compose -f docker-compose.test.yml run --rm test
+
+blackbox-test:	##@Testing Run only the black-box MCP suite (tests/blackbox) in container
+	docker compose -f docker-compose.test.yml run --rm test pytest -o cache_dir=/tmp/.pytest_cache -m blackbox /app/tests/blackbox
 
 LIVE_IMAGE := clockodo-mcp-live-test
 
@@ -94,7 +97,6 @@ docker-scan:	##@Security Run Dockle security best practices scanner
 		goodwithtech/dockle:latest --exit-code 1 --exit-level fatal \
 		-af settings.py \
 		-i DKL-DI-0005 \
-		-i DKL-DI-0004 \
 		clockodo-mcp:latest
 
 license-check:	##@Security Check Python dependencies licenses

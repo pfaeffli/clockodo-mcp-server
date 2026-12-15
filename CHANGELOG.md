@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Black-box behaviour suite** (`tests/blackbox`, 46 tests, part of `make test`; `make blackbox-test` for only these): drives the server over MCP stdio against a fake Clockodo HTTP API, and can run against a container or another implementation via `BLACKBOX_SERVER_CMD`. CI runs it against the built amd64 image after the smoke test. See `tests/blackbox/README.md`.
+
+### Changed
+- **Runtime image trimmed to 81 MB** (from 103 MB, one layer instead of six): the final stage is flattened (`FROM scratch`), packages lose their `tests/` and `.pyi` files, unused stdlib modules are removed, and the stdlib ships as precompiled `.pyc` so `tools/list` answers in 1.1 s instead of 2.2 s. Measurements, rejected variants and a Go prototype data point (8.3 MB): `docs/decisions/0001-runtime-image.md`.
+
 ## [0.9.0] - 2026-12-07
 
 ### Added
