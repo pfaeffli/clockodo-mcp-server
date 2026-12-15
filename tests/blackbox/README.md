@@ -44,10 +44,7 @@ BLACKBOX_SERVER_CMD='docker run --rm -i --network host {env} clockodo-mcp:latest
 
 Tests that check what a tool error says (HTTP 401 message, "unreachable",
 "not your entry", ...) assert the side effects first (no API call, nothing
-changed) and the message last. Until #70 is on the branch under test, the
-server answers a bare `Error executing tool X`, and those tests are reported as
-expected failures (`xfail`). Set `BLACKBOX_REQUIRE_CAUSE=1` to make a missing
-cause a failure; use it for any implementation that must carry the cause.
+changed) and the message last. A bare `Error executing tool X` fails the test.
 
 ## Credentials
 

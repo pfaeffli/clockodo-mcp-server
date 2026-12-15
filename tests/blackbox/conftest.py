@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import socket
 from collections.abc import Callable, Iterator
 
@@ -13,11 +12,6 @@ from mcp_client import McpClient
 API_USER = "blackbox@example.com"
 API_KEY = "bb-secret-key-0123456789"
 
-# Until #70 (tool errors carry their cause) is on the branch under test, a
-# server answers "Error executing tool X" without the cause. Tests check the
-# cause last; a missing one is an expected failure unless this is set.
-REQUIRE_CAUSE = os.environ.get("BLACKBOX_REQUIRE_CAUSE") == "1"
-
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Every test under tests/blackbox carries the `blackbox` marker."""
@@ -27,15 +21,11 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 
 
 def expect_cause(result: dict, *needles: str) -> None:
-    """Check that a tool error names its cause (see REQUIRE_CAUSE)."""
+    """Check that a tool error names its cause (#70)."""
     text = "\n".join(c.get("text", "") for c in result.get("content", [])).lower()
     missing = [n for n in needles if n.lower() not in text]
-    if not missing:
-        return
-    message = f"tool error lacks its cause {missing}: {text!r}"
-    if REQUIRE_CAUSE:
-        pytest.fail(message)
-    pytest.xfail(f"#70 not implemented: {message}")
+    if missing:
+        pytest.fail(f"tool error lacks its cause {missing}: {text!r}")
 
 
 def dead_port_url() -> str:

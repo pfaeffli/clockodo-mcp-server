@@ -129,10 +129,7 @@ tests and the live suite (`manual-test/live_test.py`).
      black-box tests do not yet: the HR compliance maths, absence/team-leader
      edge cases, paging and retry behaviour, SSE auth. Unit tests against
      Python internals cannot run against Go.
-  3. The error-cause tests (#70) must run as hard requirements
-     (`BLACKBOX_REQUIRE_CAUSE=1`); on this branch they are expected failures
-     because #70 is not merged.
-  4. The live suite (`manual-test/live_test.py`) run against a Clockodo trial
+  3. The live suite (`manual-test/live_test.py`) run against a Clockodo trial
      company for both implementations. It has never run in CI (it needs the
      trial company's credentials as secrets), so this condition is open.
 - Benefit: the Python image is already zero-CVE and pulled once per host for a

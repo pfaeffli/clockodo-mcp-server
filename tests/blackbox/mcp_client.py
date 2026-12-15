@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
-from typing import Any
+from typing import Any, Self
 
 DEFAULT_CMD = [sys.executable, "-c", "from clockodo_mcp.server import main; main()"]
 PROTOCOL_VERSION = "2025-06-18"
@@ -56,9 +56,9 @@ class McpClient:
             k: v for k, v in os.environ.items() if not k.startswith("CLOCKODO_")
         }
         child_env.update(env)
-        self._stderr = tempfile.TemporaryFile(
-            mode="w+"
-        )  # pylint: disable=consider-using-with
+        # Lives as long as the server process; close() closes it.
+        # pylint: disable-next=consider-using-with
+        self._stderr = tempfile.TemporaryFile(mode="w+")  # noqa: SIM115
         self._proc = subprocess.Popen(  # pylint: disable=consider-using-with
             server_command(env),
             stdin=subprocess.PIPE,
@@ -167,7 +167,7 @@ class McpClient:
             self._proc.wait()
         self._stderr.close()
 
-    def __enter__(self) -> "McpClient":
+    def __enter__(self) -> Self:
         self.initialize()
         return self
 

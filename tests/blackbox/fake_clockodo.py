@@ -59,11 +59,7 @@ class FakeClockodo:  # pylint: disable=too-many-instance-attributes
                 raw = self.rfile.read(length) if length else b""
                 body = json.loads(raw) if raw else None
                 url = urlsplit(self.path)
-                path = (
-                    url.path[len(API_PREFIX) :]
-                    if url.path.startswith(API_PREFIX)
-                    else url.path
-                )
+                path = url.path.removeprefix(API_PREFIX)
                 rec = Recorded(
                     self.command,
                     path.strip("/"),
