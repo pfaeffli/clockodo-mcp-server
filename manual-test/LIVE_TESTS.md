@@ -81,6 +81,9 @@ Notes:
 - `docker-publish.yml` concludes "failure" on a tag until the GitHub release
   exists (its `attach-sbom` job). The release verification runs anyway, as
   soon as the image is pushed; if it was never pushed, the pull fails.
+  Re-running `attach-sbom` after publishing the release completes
+  docker-publish again and runs the verification a second time; that is
+  expected and harmless.
 - CI passes no `LIVE_CUSTOMER` / `LIVE_SERVICE` / `LIVE_EMPLOYEE` /
   `LIVE_WEEK`, so the trial company must use the default names ("Demo
   Customer", "Demo Service", "Demo Employee") and keep week 2026-10-12 free.
