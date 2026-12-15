@@ -706,7 +706,13 @@ def scenarios_reporting(ids: dict[str, int], week: date) -> None:
         summary = sum(int(g.get("duration") or 0) for g in groups)
         entries = rows(user_svc.get_my_entries(since, until), "entries")
         own = sum(int(e.get("duration") or 0) for e in entries)
-        return check(summary == own, f"summary={summary}s own entries={own}s")
+        # Scenario 13 runs before cleanup, so entries created by the earlier
+        # scenarios are still there: an empty week would prove nothing.
+        proven = own > 0 or not ENTRIES
+        return check(
+            summary == own and proven,
+            f"summary={summary}s own entries={own}s ({len(entries)} entries)",
+        )
 
     run("13", "reporting: own summary = own entries", "equal durations", t13_filter)
 
