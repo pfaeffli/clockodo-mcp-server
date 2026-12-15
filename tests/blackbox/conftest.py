@@ -95,12 +95,19 @@ def start_fixture(
             env["CLOCKODO_MCP_ROLE"] = role
         env.update(extra)
         key = tuple(sorted(env.items()))
-        if shared and key in _servers:
-            return _servers[key]
+        cached = _servers.get(key) if shared else None
+        if cached is not None and cached.broken:
+            cached.close()  # a failed server must not fail the next tests
+            del _servers[key]
+            cached = None
+        if cached is not None:
+            return cached
         client = McpClient(env)
-        (_servers if shared else {})[key] = client
         own.append(client)
+        _start.last_failed = client  # type: ignore[attr-defined]
         client.initialize()
+        if shared:
+            _servers[key] = client  # cached only once initialised
         return client
 
     yield _start

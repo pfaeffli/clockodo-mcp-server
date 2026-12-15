@@ -68,6 +68,8 @@ class McpClient:
         )
         self._lines: queue.Queue[str | None] = queue.Queue()
         self._next_id = 0
+        self.server_info: dict = {}
+        self.broken = False  # set on EOF or timeout
         threading.Thread(target=self._pump, daemon=True).start()
 
     def _pump(self) -> None:
@@ -97,10 +99,12 @@ class McpClient:
             try:
                 line = self._lines.get(timeout=self.timeout)
             except queue.Empty:
+                self.broken = True
                 raise TimeoutError(
                     f"no answer to {method} in {self.timeout}s; stderr: {self.stderr_text()[-1500:]}"
                 ) from None
             if line is None:
+                self.broken = True
                 raise EOFError(f"server exited; stderr: {self.stderr_text()[-1500:]}")
             try:
                 msg = json.loads(line)
@@ -112,6 +116,13 @@ class McpClient:
                 raise McpError(msg["error"])
             return msg["result"]
 
+    def wait_exit(self, timeout: float) -> int | None:
+        """Exit code of the server process, None if it is still running."""
+        try:
+            return self._proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return None
+
     def initialize(self) -> dict:
         result = self.request(
             "initialize",
@@ -122,6 +133,7 @@ class McpClient:
             },
         )
         self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        self.server_info = result
         return result
 
     def list_tools(self) -> list[dict]:

@@ -48,9 +48,9 @@ for default / employee / team_leader / hr_analytics / admin).
 2. **`.trivyignore` emptied**: all Debian waivers are obsolete.
 3. **Scheduled scan** comments on the open alert issue instead of opening a
    new one each week, and closes it once a scan passes.
-4. **Dockle `DKL-DI-0004`** ("use apk add with --no-cache") is ignored in CI
-   and `make docker-scan`: it is raised by a layer of the official
-   `python:3.13-alpine` image itself, not by our Dockerfile.
+4. **Dockle `DKL-DI-0004`** ("use apk add with --no-cache") was raised by a
+   layer of the official `python:3.13-alpine` image and was ignored in round 1.
+   The flattened image of round 2 has no base layer, so the ignore is gone.
 5. **Smoke test in CI**: tests run on glibc (`Dockerfile.dev`), production on
    musl, so `docker-publish.yml` runs `scripts/smoke_image.py` against the
    built image (MCP stdio `initialize` + `tools/list` for every role) and the
@@ -77,7 +77,7 @@ other row is one change applied to that. Start-up is the median of 7 runs of
 | + remove stdlib/C modules no server imports*         | 81.8 MB  | 2.28 s   | **kept** (-2.5 MB) |
 | both of the above                                    | 80.9 MB  | 2.24 s   | |
 | + compile the whole stdlib, keep sources             | 90.5 MB  | 1.15 s   | rejected: +9.6 MB |
-| + stdlib as `.pyc` only (no `.py`)                   | **81.2 MB** | **1.14 s** | **kept**: the official image ships no stdlib bytecode, so each start compiled ~400 modules |
+| + stdlib as `.pyc` only (no `.py`)                   | **81.2 MB** | **1.14 s** | **kept**: the official image ships no stdlib bytecode, so each start compiled ~400 modules; stdlib frames in tracebacks have no source lines (accepted for the stdlib only; packages keep their sources) |
 | + `.pyc` only for packages as well                   | 71.6 MB  | 1.17 s   | rejected: -9.6 MB more, but dependency tracebacks lose their source lines |
 | + remove `cryptography`, `cffi`, `pycparser`         | 63.6 MB  | n/a      | rejected: `mcp` imports `cryptography` unconditionally (`mcp/server/request_state.py`), the server no longer starts; it is also a declared dependency of `mcp` (`pyjwt[crypto]`) |
 

@@ -86,12 +86,15 @@ def test_tools_have_schemas_and_annotations(start):
 
 
 def test_invalid_role_fails_at_startup(start):
-    with pytest.raises((EOFError, McpError, BrokenPipeError, OSError)):
+    with pytest.raises((EOFError, McpError, BrokenPipeError)):
         start(role="superuser", shared=False)
+    client = start.last_failed  # the process that refused to start
+    assert client.wait_exit(timeout=10) not in (None, 0)
 
 
 def test_initialize_reports_server_info(start):
     client = start()
+    assert client.server_info["serverInfo"]["name"] == "clockodo"
     assert client.request("ping") == {}
     assert client.list_prompts()  # employee has prompts
 

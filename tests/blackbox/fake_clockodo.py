@@ -178,8 +178,8 @@ class FakeClockodo:  # pylint: disable=too-many-instance-attributes
             self.clock = {"id": 555, "customers_id": 1, "services_id": 2, **(body or {})}  # type: ignore[dict-item]
             return 200, {"running": self.clock}
         if path.startswith("v2/clock/") and method == "DELETE":
-            self.clock = None
-            return 200, {"stopped": True}
+            stopped, self.clock = self.clock, None
+            return 200, {"stopped": stopped, "running": None}
         return self._route_crud(rec)
 
     def _route_crud(self, rec: Recorded) -> tuple[int, object]:

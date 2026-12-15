@@ -66,9 +66,7 @@ jobs:
           severity: 'MEDIUM'
           exit-code: '0'  # Report MEDIUM but don't fail
 
-      # Container Security Best Practices Scan. DKL-DI-0004 ("apk add without
-      # --no-cache") is raised by a layer of the official python:3.13-alpine
-      # base image, not by our Dockerfile.
+      # Container Security Best Practices Scan.
       - name: Run Dockle for container best practices
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
@@ -76,7 +74,6 @@ jobs:
             --exit-code 1 --exit-level fatal \
             -af settings.py \
             -i DKL-DI-0005 \
-            -i DKL-DI-0004 \
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
       # Generate SBOM
