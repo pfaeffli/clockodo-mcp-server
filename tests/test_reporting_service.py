@@ -185,7 +185,8 @@ def test_own_work_times_and_entitlement_send_callers_id():
 
 def test_user_service_builds_reporting_service_once():
     service, _ = _user_service()
-    assert service._reports is service._reports  # pylint: disable=protected-access
+    first = service._reports  # pylint: disable=protected-access
+    assert service._reports is first  # pylint: disable=protected-access
 
 
 # ----- team leader scope -----

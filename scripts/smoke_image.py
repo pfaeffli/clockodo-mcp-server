@@ -21,7 +21,7 @@ import threading
 import uuid
 
 # Tool count per CLOCKODO_MCP_ROLE ("" = no role: built-in default).
-EXPECTED = {"": 16, "employee": 16, "team_leader": 24, "hr_analytics": 5, "admin": 28}
+EXPECTED = {"": 25, "employee": 25, "team_leader": 35, "hr_analytics": 10, "admin": 44}
 
 # Seconds per role; raise it for emulated architectures (QEMU).
 TIMEOUT = float(os.environ.get("SMOKE_TIMEOUT", "60"))
