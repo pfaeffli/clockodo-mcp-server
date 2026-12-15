@@ -117,6 +117,7 @@ LABEL = {"yes": "yes", "new": "yes (new)", "planned": "no (planned)", "no": "no 
 
 
 def decide(method, path):
+    """Return (status, decision) for an operation; stop if none is recorded."""
     if (method, path) in EXACT:
         return EXACT[(method, path)]
     for prefix, status, decision in PREFIX:
@@ -126,7 +127,9 @@ def decide(method, path):
 
 
 def main(spec_path):
-    spec = yaml.safe_load(open(spec_path, encoding="utf-8"))
+    """Print docs/api-coverage.md for the spec at spec_path."""
+    with open(spec_path, encoding="utf-8") as handle:
+        spec = yaml.safe_load(handle)
     rows = []
     for path, item in spec["paths"].items():
         for method, op in item.items():
