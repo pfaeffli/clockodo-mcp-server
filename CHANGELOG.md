@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.9.0] - 2026-12-07
 
 ### Added
+- Read-only Clockodo coverage (see docs/api-coverage.md). Own data (`USER_READ`): `get_my_time_summary`, `search_my_entry_texts`, `get_my_target_hours`, `get_my_work_times`, `get_my_vacation_entitlement`, `get_my_overtime_carry`. Master data: `list_nonbusiness_days`, `list_lump_sum_services`, `list_subprojects`. User directory (`TEAM_LEADER`, `HR_READONLY`, `ADMIN_READ`): `list_teams`. `TEAM_LEADER` / `ADMIN_READ`: `get_team_time_summary`, `list_project_reports`. `HR_READONLY` / `ADMIN_READ`: `get_user_target_hours`, `get_user_work_times`, `get_user_vacation_entitlement`, `get_user_overtime_carry`.
 - `make live-test`: live end-to-end QA suite (`manual-test/live_test.py`) against a Clockodo trial company, with regression assertions for the 0.8.0 review fixes.
 
 ### Changed

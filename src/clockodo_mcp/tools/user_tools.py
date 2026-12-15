@@ -203,3 +203,37 @@ def delete_my_vacation(absence_id: int) -> dict:
     client = ClockodoClient.from_env()
     service = UserService(client)
     return service.delete_my_vacation(absence_id, auto_cancel=True)
+
+
+def get_my_time_summary(time_since: str, time_until: str, group_by: list[str]) -> dict:
+    """Aggregate the authenticated user's entries (see server docstring)."""
+    return UserService(ClockodoClient.from_env()).get_my_time_summary(
+        time_since, time_until, group_by
+    )
+
+
+def search_my_entry_texts(term: str, limit: int = 20) -> dict:
+    """Search the authenticated user's previous entry descriptions."""
+    return UserService(ClockodoClient.from_env()).search_my_entry_texts(term, limit)
+
+
+def get_my_target_hours() -> dict:
+    """Get the authenticated user's target hours."""
+    return UserService(ClockodoClient.from_env()).get_my_target_hours()
+
+
+def get_my_work_times(date_since: str, date_until: str) -> dict:
+    """Get the authenticated user's daily work times."""
+    return UserService(ClockodoClient.from_env()).get_my_work_times(
+        date_since, date_until
+    )
+
+
+def get_my_vacation_entitlement(year: int) -> dict:
+    """Get the authenticated user's holiday quota and carry-over."""
+    return UserService(ClockodoClient.from_env()).get_my_vacation_entitlement(year)
+
+
+def get_my_overtime_carry(year: int) -> dict:
+    """Get the authenticated user's overtime carry-over."""
+    return UserService(ClockodoClient.from_env()).get_my_overtime_carry(year)

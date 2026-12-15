@@ -16,6 +16,7 @@ import httpx
 from ..date_utils import normalize_datetime, normalize_range
 from ..exceptions import AccessDeniedError, UserInputError
 from .entry_changes import build_entry_changes
+from .reporting_service import ReportingService
 
 if TYPE_CHECKING:
     from ..client import ClockodoClient
@@ -305,3 +306,39 @@ class UserService:
                     status,
                 )
         return self.client.delete_absence(absence_id)
+
+    # ----- read-only reports: always the caller's own data -----
+
+    @property
+    def _reports(self) -> ReportingService:
+        return ReportingService(self.client)
+
+    def get_my_time_summary(
+        self, time_since: str, time_until: str, group_by: list[str]
+    ) -> dict:
+        """Aggregate the current user's entries (entry groups)."""
+        return self._reports.time_summary(
+            time_since, time_until, group_by, self.get_current_user_id()
+        )
+
+    def search_my_entry_texts(self, term: str, limit: int = 20) -> dict:
+        """Search the current user's previous entry descriptions."""
+        return self._reports.search_entry_texts(term, limit, self.get_current_user_id())
+
+    def get_my_target_hours(self) -> dict:
+        """Target hours of the current user."""
+        return self._reports.target_hours(self.get_current_user_id())
+
+    def get_my_work_times(self, date_since: str, date_until: str) -> dict:
+        """Daily work times of the current user."""
+        return self._reports.work_times(
+            self.get_current_user_id(), date_since, date_until
+        )
+
+    def get_my_vacation_entitlement(self, year: int) -> dict:
+        """Holiday quota and carry-over of the current user."""
+        return self._reports.vacation_entitlement(self.get_current_user_id(), year)
+
+    def get_my_overtime_carry(self, year: int) -> dict:
+        """Overtime carry-over of the current user."""
+        return self._reports.overtime_carry(self.get_current_user_id(), year)

@@ -22,6 +22,7 @@ guards regressions that only show against the real API.
 | 9 | team leader | create + approve for employee (0 to 1); self-approval raises `PermissionError` |
 | 10 | HR summary | non-empty |
 | 11 | resources | current-entry with idle clock reports no running entry; recent-entries only own entries |
+| 13 | read-only reporting (time summary, text search, target hours, work times, vacation entitlement, overtime carry, non-business days, teams, lump sum services, subprojects, project reports) | each response has its list key (`groups`, `data`, `targethours`, `work_time_days`, `teams`, ...) as a list; creates nothing |
 | 12 | cleanup | nothing left behind |
 
 ## Setup

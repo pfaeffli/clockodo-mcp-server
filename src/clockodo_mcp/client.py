@@ -544,3 +544,110 @@ class ClockodoClient:  # pylint: disable=too-many-public-methods
     def delete_absence(self, absence_id: int) -> dict:
         """Delete an absence."""
         return self._request("DELETE", f"v4/absences/{absence_id}")
+
+    # ==============================================
+    # Reporting and read-only master data
+    # ==============================================
+
+    def get_entry_groups(
+        self,
+        time_since: str,
+        time_until: str,
+        grouping: list[str],
+        user_id: int | None = None,
+    ) -> dict:
+        """
+        Get aggregated entry groups (v2 API): `{"groups": [...]}`.
+
+        Args:
+            time_since: Start in ISO 8601 UTC (e.g. "2026-11-01T00:00:00Z")
+            time_until: End in ISO 8601 UTC
+            grouping: Clockodo grouping fields, e.g. ["projects_id", "day"]
+            user_id: Optional user ID to restrict the entries to
+        """
+        params: dict[str, str | int | list[str]] = {
+            "time_since": time_since,
+            "time_until": time_until,
+            "grouping[]": list(grouping),
+        }
+        if user_id is not None:
+            params["filter[users_id]"] = user_id
+        return self._request("GET", "v2/entrygroups", params=params)
+
+    def search_entry_texts(
+        self,
+        term: str,
+        mode: str = "reports",
+        items: int = 20,
+        user_id: int | None = None,
+    ) -> dict:
+        """Search previous entry descriptions (v3 API): `{"data": [...]}`."""
+        params: dict[str, str | int] = {"term": term, "mode": mode, "items": items}
+        if user_id is not None:
+            params["filter[users_id]"] = user_id
+        return self._request("GET", "v3/entriesTexts", params=params)
+
+    def list_nonbusiness_days(self, year: int) -> dict:
+        """List the company's non-business days of a year (v2 API)."""
+        return self._request("GET", "v2/nonbusinessDays", params={"year": year})
+
+    def list_target_hours(self, user_id: int | None = None) -> dict:
+        """List target hours (unversioned endpoint): `{"targethours": [...]}`."""
+        params = {"users_id": user_id} if user_id is not None else None
+        return self._request("GET", "targethours", params=params)
+
+    def list_work_times(self, date_since: str, date_until: str, user_id: int) -> dict:
+        """List daily work times of a user (v2 API), all pages, `work_time_days`."""
+        params = {
+            "date_since": date_since,
+            "date_until": date_until,
+            "users_id": user_id,
+        }
+        return self._get_all_pages("v2/workTimes", "work_time_days", params=params)
+
+    def list_holidays_quota(self, user_id: int, year: int | None = None) -> dict:
+        """List holiday quotas of a user (v2 API): `{"data": [...]}`."""
+        params: dict[str, int] = {"users_id": user_id}
+        if year is not None:
+            params["year"] = year
+        return self._request("GET", "v2/holidaysQuota", params=params)
+
+    def list_holidays_carry(self, user_id: int, year: int) -> dict:
+        """List holiday carry-overs of a user (v3 API): `{"data": [...]}`."""
+        return self._request(
+            "GET", "v3/holidaysCarry", params={"users_id": user_id, "year": year}
+        )
+
+    def list_overtime_carry(self, user_id: int, year: int) -> dict:
+        """List overtime carry-overs of a user (v3 API): `{"data": [...]}`."""
+        return self._request(
+            "GET", "v3/overtimeCarry", params={"users_id": user_id, "year": year}
+        )
+
+    def list_teams(self) -> dict:
+        """List all teams (v3 API), `teams`."""
+        return self._get_all_pages("v3/teams", "teams")
+
+    def list_lump_sum_services(self) -> dict:
+        """List all lump sum services (v4 API), `lump_sum_services`."""
+        return self._get_all_pages("v4/lumpSumServices", "lump_sum_services")
+
+    def list_subprojects(self, project_id: int | None = None) -> dict:
+        """List subprojects (v3 API), optionally of one project, `subprojects`."""
+        params = {"filter[projects_id]": project_id} if project_id is not None else None
+        return self._get_all_pages("v3/subprojects", "subprojects", params=params)
+
+    def list_project_reports(self, project_id: int | None = None) -> dict:
+        """
+        List project budget reports (v4 API), `reports`.
+
+        The endpoint has no project filter (its filter knows only active,
+        budget_source and fulltext), so `project_id` is applied to the rows
+        after fetching.
+        """
+        resp = self._get_all_pages("v4/projects/reports", "reports")
+        if project_id is not None:
+            resp["reports"] = [
+                r for r in resp["reports"] if r.get("projects_id") == project_id
+            ]
+        return resp
