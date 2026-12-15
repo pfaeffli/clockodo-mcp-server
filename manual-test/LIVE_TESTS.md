@@ -27,7 +27,10 @@ guards regressions that only show against the real API.
 ## Setup
 
 1. Create a Clockodo trial company with an admin user, one extra employee user,
-   a team (admin as leader, employee as member), a customer and a service.
+   a team (admin as leader, employee as member), a customer and a service,
+   **and a customer named exactly `clockodo-mcp-live-test-marker`**. Without
+   that marker the suite refuses to run, so credentials of a real company
+   cannot be written to by mistake.
 2. `cp manual-test/.env.live.template manual-test/.env.live` and fill in the
    credentials. Names default to "Demo Customer", "Demo Service",
    "Demo Employee" (override with `LIVE_CUSTOMER`, `LIVE_SERVICE`,
@@ -54,3 +57,36 @@ Everything created is deleted at the end, even if a scenario failed. Running
 clocks are stopped; approved absences are cancelled before deletion; items that
 are already gone (404) count as cleaned. A cleanup row of FAIL lists what must
 be removed by hand.
+
+## In CI
+
+`.github/workflows/live-test.yml` runs the same suite against the trial
+company, using the repository secrets `CLOCKODO_TEST_API_USER`,
+`CLOCKODO_TEST_API_KEY` (and the optional variable `CLOCKODO_TEST_BASE_URL`):
+
+- **PRs labelled `live-test`**: from the PR's source tree. Required before
+  merging any PR that changes API behaviour; the PASS/FAIL table lands in the
+  job summary.
+- **After a release** (`docker-publish.yml` succeeded on a `v*.*.*` tag): the
+  published image is pulled, `scripts/smoke_image.py` checks `tools/list` for
+  every role, and the suite runs *inside* the published image. A release is
+  only done when this job is green.
+- **Manually** via *Run workflow*, optionally with a published image tag.
+
+Notes:
+
+- Runs are serialised (one job-level concurrency group), because they all
+  write to the same company. A newer queued run replaces an older *queued*
+  one; re-run a cancelled release verification by hand.
+- `docker-publish.yml` concludes "failure" on a tag until the GitHub release
+  exists (its `attach-sbom` job). The release verification runs anyway, as
+  soon as the image is pushed; if it was never pushed, the pull fails.
+  Re-running `attach-sbom` after publishing the release completes
+  docker-publish again and runs the verification a second time; that is
+  expected and harmless.
+- CI passes no `LIVE_CUSTOMER` / `LIVE_SERVICE` / `LIVE_EMPLOYEE` /
+  `LIVE_WEEK`, so the trial company must use the default names ("Demo
+  Customer", "Demo Service", "Demo Employee") and keep week 2026-10-12 free.
+- The base URL defaults to `https://my.clockodo.com/api/`; override it with
+  the repository *variable* `CLOCKODO_TEST_BASE_URL`.
+- Fork PRs never receive the secrets.

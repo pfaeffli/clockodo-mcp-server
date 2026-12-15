@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `live-test` workflow: runs the live suite on PRs labelled `live-test`, and after every release against the published image (smoke test of `tools/list` per role, then the suite inside the image).
+
 ## [0.9.0] - 2026-12-07
 
 ### Added
