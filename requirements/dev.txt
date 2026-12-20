@@ -35,7 +35,7 @@ httpcore==1.0.9
     # via httpx
 httpx==0.29.0
     # via respx
-idna==3.21
+idna==3.22
     # via
     #   -r requirements/dev.in
     #   anyio
