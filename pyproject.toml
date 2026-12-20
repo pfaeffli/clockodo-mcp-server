@@ -52,7 +52,7 @@ dev = [
   # release cannot change CI results without a deliberate bump here. black
   # 26.10.1 clears the arbitrary-file-write advisory in its cache naming and
   # CVE-2026-114134 (code execution via unvalidated version specifier).
-  "ruff==0.17.6",
+  "ruff==0.17.7",
   "black==26.12.0",
   "mypy==2.4.1",
   # pylint 4.0.9 clears CVE-2026-114608 (untrusted cache deserialisation).
