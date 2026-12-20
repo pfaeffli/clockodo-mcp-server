@@ -109,7 +109,7 @@ setuptools-scm==10.3.4
     # via -r requirements/dev.in
 tomlkit==0.15.3
     # via pylint
-types-pyyaml==6.0.12.20261206
+types-pyyaml==6.0.12.20261216
     # via -r requirements/dev.in
 typing-extensions==4.16.0
     # via
